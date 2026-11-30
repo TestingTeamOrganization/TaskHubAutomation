@@ -132,6 +132,93 @@ export class EditTask{
 
 }
 
+/**
+ * Select Company from dropdown
+ */
+@step
+async company(companyValue: string): Promise<void> {
+
+  const dropdown = this.page.locator("#quick-company");
+
+  // Check currently selected company
+  if ((await dropdown.innerText()).trim() !== companyValue) {
+
+    await dropdown.click();
+
+    await this.page
+      .getByRole("option", {
+        name: companyValue,
+        exact: true
+      })
+      .click();
+  }
+
+  // Assert selected company
+  await expect(dropdown).toHaveText(companyValue);
+
+}
+
+
+/**
+ * Select Legal Entity from dropdown
+ */
+@step
+async legalEntity(legalEntityValue: string): Promise<void> {
+
+  const dropdown = this.page.locator("#quick-legal-entity");
+
+  if ((await dropdown.innerText()).trim() !== legalEntityValue) {
+
+    await dropdown.click();
+
+    await this.page
+      .getByRole("option", {
+        name: legalEntityValue,
+        exact: true
+      })
+      .click();
+  }
+
+  // Assert selected Legal Entity
+  await expect(dropdown).toHaveText(legalEntityValue);
+
+}
+
+
+/**
+ * Select Department from dropdown
+ */
+@step
+async department(departmentValue: string): Promise<void> {
+
+  const dropdown = this.page.locator("#quick-department");
+
+  if ((await dropdown.innerText()).trim() !== departmentValue) {
+
+    await dropdown.click();
+
+    await this.page
+      .getByRole("option", {
+        name: departmentValue,
+        exact: true
+      })
+      .click();
+  }
+
+  // Assert selected Department
+  await expect(dropdown).toHaveText(departmentValue);
+
+  // // Department selected - Assign To should be enabled
+  // const changeButton = this.page
+  //   .getByRole("button", {
+  //     name: "Change",
+  //     exact: true
+  //   });
+
+  //await expect(changeButton).toBeEnabled();
+
+}
+
 
 
 async assignTo(assignee: string): Promise<void> {
@@ -148,14 +235,15 @@ async assignTo(assignee: string): Promise<void> {
   // Step 2: Fill assignee
   const assigneeInput = this.page.locator("#quick-assignee");
   await assigneeInput.fill(assignee);
-
+  console.log("3. Assignee entered:", assignee);
   // Step 3: Find option containing exact assignee text
-  const assigneeOption = this.page.getByRole("listbox").getByRole("option").filter({has: this.page.getByText(assignee, { exact: true })});
+  const assigneeOption = this.page.getByRole("option").filter({hasText:assignee});
 
   // Step 4: Click matching option
   await expect(assigneeOption).toBeVisible();
+  console.log("4. Assignee option found");
   await assigneeOption.click();
-
+  console.log("5. Assignee selected successfully");
   console.log(`Assignee "${assignee}" selected successfully`);
 }
 

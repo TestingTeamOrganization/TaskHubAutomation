@@ -60,6 +60,9 @@ async clickTaskID(taskID: string): Promise<void> {
    * @param moreOptions passing boolean
    * @param dueDate passing boolean
    * @param date passing String
+   * @param company ALTERED: company to select in the popup
+   * @param legalEntity ALTERED: legal entity to select in the popup
+   * @param department ALTERED: department to select (enables Assign To)
    */
 
   @step
@@ -80,10 +83,14 @@ async clickTaskID(taskID: string): Promise<void> {
     minute?: string,
     period?: "AM" | "PM",
     dueDateSelector?: string,
+    company?: string,        // ALTERED: new optional param (added at the end)
+    legalEntity?: string,    // ALTERED: new optional param (added at the end)
+    department?: string,     // ALTERED: new optional param (added at the end)
+
   ): Promise<void> {
     await this.createTaskButton();
 
-    await this.popupField(title, assignee, priority);
+    await this.popupField(title, assignee, priority, company, legalEntity, department);
 
     if (dueDate) {
       await this.setDueDate(dueDateSelector, date, hour, minute, period);
@@ -271,17 +278,44 @@ async clickTaskID(taskID: string): Promise<void> {
   }
 
   @step
-  async popupField(title: string, assignee: string, priority: string) {
-    // Task Title
-    await this.page.locator("#quick-title").fill(title);
-    // Assign To
-    await this.assignTo(assignee);
-    // Priority
-    await this.page.locator("#quick-priority").click();
-    await this.page
-      .getByRole("option", { name: priority, exact: true })
-      .click();
+async popupField(
+  title: string,
+  assignee: string,
+  priority: string,
+  company?: string,
+  legalEntity?: string,
+  department?: string
+): Promise<void> {
+
+  // Task Title
+  await this.page.locator("#quick-title").fill(title);
+
+  // Company
+  if (company) {
+    await this.company(company);
   }
+
+  // Legal Entity
+  if (legalEntity) {
+    await this.legalEntity(legalEntity);
+  }
+
+  // Department
+  if (department) {
+    await this.department(department);
+  }
+
+  // Assign To
+  await this.assignTo(assignee);
+
+  // Priority
+  await this.page.locator("#quick-priority").click();
+
+  await this.page
+    .getByRole("option", { name: priority, exact: true })
+    .click();
+
+}
 
   @step
   async createSubTaskButton() {
