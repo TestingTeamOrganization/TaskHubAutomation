@@ -141,6 +141,9 @@ async assignTo(assignee: string): Promise<void> {
   if (await changeButton.isVisible()) {
     await changeButton.click();
   }
+  else{
+    console.log("Button is invisible");
+  }
 
   // Step 2: Fill assignee
   const assigneeInput = this.page.locator("#quick-assignee");
