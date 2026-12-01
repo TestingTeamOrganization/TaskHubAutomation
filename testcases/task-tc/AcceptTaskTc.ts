@@ -40,12 +40,16 @@ export class AcceptTaskTc {
 
     await this.pm.task.createTask(
       task.createTask.title,
+      task.createTask.company,
+      task.createTask.legalEntity,
+      task.createTask.department,
       task.createTask.assignee,
       task.createTask.priority,
       task.createTask.dueDate,
       task.createTask.moreOption,
     );
 
+    //taskID
     const taskID = await this.pm.task.getTaskID();
     console.log("Task ID -", taskID);
 

@@ -87,6 +87,9 @@ export class SubTaskTC {
 
     await this.pm.task.createTask(
       subTask.createTask.title,
+      subTask.createTask.company,
+      subTask.createTask.legalEntity,
+      subTask.createTask.department,
       subTask.createTask.assignee,
       subTask.createTask.priority,
       subTask.createTask.moreOption,
