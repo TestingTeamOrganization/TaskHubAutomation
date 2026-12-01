@@ -1,6 +1,9 @@
 {
   "createTask": {
     "title": "Concurrent work to Wall paint",
+      "company": "Test Company",
+      "legalEntity": "Ascent e Digit Solutions Private Limited",
+      "department":"IT",
     "assignee": "Ascent User1",
     "priority": "High",
     "dueDate": true,
