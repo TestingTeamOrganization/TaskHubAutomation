@@ -72,32 +72,17 @@ for (const { action, status, data } of taskActions) {
    * Create Task
    */
   async createTask(): Promise<void> {
-  await this.pm.task.createTask(
-    acceptSingle.createTask.title,
-    acceptSingle.createTask.assignee,
-    acceptSingle.createTask.priority,
-    acceptSingle.createTask.moreOption,
-    acceptSingle.createTask.dueDate,
-
-    // Existing optional parameters
-    undefined, // categoryValue
-    undefined, // typeValue
-    undefined, // desValue
-    undefined, // tagValue
-    undefined, // assignmentType
-    undefined, // assignToValue
-    undefined, // date
-    undefined, // hour
-    undefined, // minute
-    undefined, // period
-    undefined, // dueDateSelector
-
-    // Newly added JSON values
-    acceptSingle.createTask.company,
-    acceptSingle.createTask.legalEntity,
-    acceptSingle.createTask.department
-  );
-}
+    await this.pm.task.createTask(
+      acceptSingle.createTask.title,
+      acceptSingle.createTask.company,
+      acceptSingle.createTask.legalEntity,
+      acceptSingle.createTask.department,
+      acceptSingle.createTask.assignee,
+      acceptSingle.createTask.priority,
+      acceptSingle.createTask.moreOption,
+      acceptSingle.createTask.dueDate,
+    );
+  }
 
   /**
    * Validate Created Task
