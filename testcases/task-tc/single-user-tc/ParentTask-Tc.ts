@@ -144,6 +144,9 @@ export class ParentTaskTC {
     // Create Task - Preserve Existing Parameter Order
     await this.pm.task.createTask(
       task.title,
+      task.company,
+      task.legalEntity,
+      task.department,
       task.assignee,
       task.priority,
       task.moreOption,
