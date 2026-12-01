@@ -12,12 +12,7 @@ export class Tasks extends EditTask {
   }
 
 
-  @step
-  async clickTaskID(taskID: string): Promise<void> {
-  await this.page.getByText(taskID, { exact: true }).click();
-}
-
-  /**
+   /**
    * @param title passing string value in the title Field
    * @param assignee passing string value in the assignee Field
    * @param priority passing string value in the priority Field
@@ -29,6 +24,9 @@ export class Tasks extends EditTask {
   @step
   async createTask(
     title: string,
+    company:string,
+    legalEntity:string,
+    department:string,
     assignee: string,
     priority: string,
     moreOptions: boolean = false,
@@ -47,7 +45,7 @@ export class Tasks extends EditTask {
   ): Promise<void> {
     await this.createTaskButton();
 
-    await this.popupField(title, assignee, priority);
+    await this.popupField(title,company, legalEntity, department, assignee, priority);
 
     if (dueDate) {
       await this.setDueDate(dueDateSelector, date, hour, minute, period);
@@ -67,27 +65,9 @@ export class Tasks extends EditTask {
     await this.createTaskButton();
   }
 
-  async setDueDate(
-    dueDateSelector?: string,
-    date?: string,
-    hour?: string,
-    minute?: string,
-    period?: "AM" | "PM",
-  ): Promise<void> {
-    if (!date || !hour || !minute || !period || !dueDateSelector) {
-      throw new Error("Due date details are required");
-    }
 
-    await this.datePicker.selectDueDate(
-      dueDateSelector,
-      date,
-      hour,
-      minute,
-      period,
-    );
-  }
 
-  async setMoreOptions(
+    async setMoreOptions(
     categoryValue?: string,
     typeValue?: string,
     desValue?: string,
@@ -118,6 +98,124 @@ export class Tasks extends EditTask {
     );
   }
 
+
+  @step
+async clickTaskID(taskID: string): Promise<void> {
+
+  // Locate parent task using Task ID
+  const parentRow = this.page.locator('tbody tr:not([aria-label^="Sub-task of"])').filter({
+      has: this.page.locator('td:first-child span', {
+        hasText: taskID
+      })
+    });
+
+  // Check if Parent Task ID is present
+  if (await parentRow.count() > 0) {
+
+    await expect(parentRow).toBeVisible();
+
+    await parentRow.locator('td:first-child span').getByText(taskID, { exact: true }).click();
+
+    return;
+  }
+
+  // Locate Sub Task using Task ID
+  const childRow = this.page.locator('tbody tr[aria-label^="Sub-task of"]').filter({
+      has: this.page.locator('td:first-child span', {
+        hasText: taskID
+      })
+    });
+
+  // Check if Sub Task ID is present
+  if (await childRow.count() > 0) {
+
+    await expect(childRow).toBeVisible();
+
+    await childRow.locator('td:first-child span').getByText(taskID, { exact: true })
+      .click();
+
+    return;
+  }
+
+  throw new Error(`Task ID ${taskID} not found in Parent or Sub Task list`);
+}
+
+ 
+
+  async setDueDate(
+    dueDateSelector?: string,
+    date?: string,
+    hour?: string,
+    minute?: string,
+    period?: "AM" | "PM",
+  ): Promise<void> {
+    if (!date || !hour || !minute || !period || !dueDateSelector) {
+      throw new Error("Due date details are required");
+    }
+
+    await this.datePicker.selectDueDate(
+      dueDateSelector,
+      date,
+      hour,
+      minute,
+      period,
+    );
+  }
+
+    async createSubTask(
+    title: string,
+    company:string,
+    legalEntity:string,
+    department:string,
+    assignee: string,
+    priority: string,
+    moreOptions: boolean = false,
+    dueDate: boolean = false,
+    categoryValue?: string,
+    typeValue?: string,
+    desValue?: string,
+    tagValue?: string,
+    assignmentType?: string,
+    assignToValue?: string,
+    date?: string,
+    hour?: string,
+    minute?: string,
+    period?: "AM" | "PM",
+    dueDateSelector?: string,
+  ) {
+    //createSubTask
+    await this.subTask();
+    //popup fileds
+    await this.popupField(title, company, legalEntity, department, assignee, priority);
+
+    if (dueDate) {
+      await this.setDueDate(dueDateSelector, date, hour, minute, period);
+    }
+
+    if (moreOptions) {
+      await this.setMoreOptions(
+        categoryValue,
+        typeValue,
+        desValue,
+        tagValue,
+        assignmentType,
+        assignToValue,
+      );
+    }
+
+    //create subTask
+    await this.createSubTaskButton();
+  }
+
+/**
+ * moreOptionsDropDown method is used to fill the More Options section of the task creation form.
+ * @param categoryValue 
+ * @param typeValue 
+ * @param desValue 
+ * @param tagValue 
+ * @param assignmentType 
+ * @param assignToValue 
+ */
   @step
   async moreOptionsDropDown(
     categoryValue: string,
@@ -134,6 +232,107 @@ export class Tasks extends EditTask {
     //planning
     //advanced
   }
+
+/**
+ * parentListViewAssert method is used to assert the details of a parent task in the list view.
+ * @param taskID string
+ * @param taskName string
+ * @param status string
+ * @param priority String
+ */
+@step
+async parentListViewAssert(
+  taskID: string,
+  taskName: string,
+  status: string,
+  priority: string,
+): Promise<void> {
+
+  // Locate parent task row using Task ID
+  const taskRow = this.page.locator('tr').filter({has: this.page.locator('td:first-child span', {
+        hasText: taskID})});
+
+  // Validate task row visibility
+  await expect(taskRow).toBeVisible();
+
+  // Validate Task ID
+  await expect(taskRow.locator('td:nth-child(1) span').last()).toHaveText(taskID);
+
+  // Validate Task Name
+  await expect(taskRow.locator('td:nth-child(2) span[title]')).toHaveText(taskName);
+
+  // Validate Status
+  await expect(taskRow.locator('td:nth-child(3)')).toContainText(status);
+
+  // Validate Priority
+  await expect(taskRow.locator('td:nth-child(4)')).toContainText(priority);
+
+}
+
+
+  /**
+ * Asserts the details of a child task in the list view, ensuring it is correctly associated with its parent task.
+ * @param parentTaskID 
+ * @param childTaskID 
+ * @param childTaskName 
+ * @param status 
+ * @param priority 
+ * @param slaStatus 
+ */
+  @step
+async childTaskAssert(
+  parentTaskID: string,
+  childTaskID: string,
+  childTaskName: string,
+  status: string,
+  priority: string,
+  slaStatus: string
+): Promise<void> {
+
+  // Locate parent task using Parent Task ID
+  const parentRow = this.page.locator('tbody tr:not([aria-label^="Sub-task of"])') .filter({has: this.page.getByText(parentTaskID, { exact: true })
+    });
+
+  await expect(parentRow).toBeVisible();
+
+  // Expand parent task if collapsed
+  const expandButton = parentRow.locator('button[aria-expanded]');
+
+  if (await expandButton.getAttribute('aria-expanded') === 'false') {
+    await expandButton.click();
+  }
+
+  // Locate child task using Parent Task ID and Child Task ID
+  const childRow = this.page.locator(`tbody tr[aria-label="Sub-task of ${parentTaskID}"]`)
+  .filter({has: this.page.getByText(childTaskID, { exact: true })
+    });
+
+  // Validate child row visibility
+  await expect(childRow).toBeVisible();
+
+  // Validate parent-child relationship
+  await expect(childRow).toHaveAttribute('aria-label',`Sub-task of ${parentTaskID}`);
+
+  // Validate Child Task ID
+  await expect(childRow.locator('td:nth-child(1) span').last()).toHaveText(childTaskID);
+
+  // Validate Child Task Name
+  await expect(childRow.locator('td:nth-child(2) span[title]')).toHaveText(childTaskName);
+
+  // Validate Status
+  await expect(childRow.locator('td:nth-child(3)')).toContainText(status);
+
+  // Validate Priority
+  await expect(childRow.locator('td:nth-child(4)')).toContainText(priority);
+
+  // Validate SLA Status
+  await expect(childRow.locator('td:nth-child(7)')).toContainText(slaStatus);
+}
+
+
+
+
+
 
   @step
   async addChecklist(checklistItems: string[]): Promise<void> {
@@ -235,9 +434,16 @@ export class Tasks extends EditTask {
   }
 
   @step
-  async popupField(title: string, assignee: string, priority: string) {
+  async popupField(title: string,company: string, legalEntity: string, department: string, assignee: string, priority: string) {
     // Task Title
     await this.page.locator("#quick-title").fill(title);
+    //company
+    await this.companyDp(company);
+    //legalEntity
+    await this.legalEntityDp(legalEntity);
+    //department
+    await this.departmentDp(department);
+
     // Assign To
     await this.assignTo(assignee);
     // Priority
@@ -258,64 +464,19 @@ export class Tasks extends EditTask {
 
   @step
   async createTaskButton() {
-    await this.page
-      .getByRole("button", { name: "Create Task", exact: true })
-      .last()
-      .click();
+    await this.page.getByRole("button", { name: "Create Task", exact: true }).last().click();
     await this.page.waitForLoadState("networkidle");
   }
 
   @step
   async subTask() {
-    await this.page
-      .getByRole("button", { name: "Add Sub-task", exact: true })
-      .click();
+    await this.page.getByRole("button", { name: "Add Sub-task", exact: true }).click();
 
     const dialog = this.page.getByRole("dialog", { name: "New Sub-task" });
     await expect(dialog).toBeVisible();
   }
 
-  async createSubTask(
-    title: string,
-    assignee: string,
-    priority: string,
-    moreOptions: boolean = false,
-    dueDate: boolean = false,
-    categoryValue?: string,
-    typeValue?: string,
-    desValue?: string,
-    tagValue?: string,
-    assignmentType?: string,
-    assignToValue?: string,
-    date?: string,
-    hour?: string,
-    minute?: string,
-    period?: "AM" | "PM",
-    dueDateSelector?: string,
-  ) {
-    //createSubTask
-    await this.subTask();
-    //popup fileds
-    await this.popupField(title, assignee, priority);
 
-    if (dueDate) {
-      await this.setDueDate(dueDateSelector, date, hour, minute, period);
-    }
-
-    if (moreOptions) {
-      await this.setMoreOptions(
-        categoryValue,
-        typeValue,
-        desValue,
-        tagValue,
-        assignmentType,
-        assignToValue,
-      );
-    }
-
-    //create subTask
-    await this.createSubTaskButton();
-  }
 
   async getSubTaskDetails(title: string): Promise<string> {
     const subTask = this.page
@@ -440,7 +601,7 @@ export class Tasks extends EditTask {
    * @param value - The action to perform: Edit, Reassign, Unfollow, or Delete.
    */
   @step
-  async moreButton(value: string): Promise<void> {
+  async moreActionButton(value: string): Promise<void> {
     const moreButton = this.page.locator('button[aria-label="More Actions"]');
 
     // Wait and click More button
@@ -485,7 +646,7 @@ export class Tasks extends EditTask {
   }
   @step
   async deleteTask() {
-    await this.moreButton("Delete");
+    await this.moreActionButton("Delete");
   }
   @step
   async assertTaskDeleted(): Promise<void> {
@@ -549,7 +710,7 @@ export class Tasks extends EditTask {
     desValue: string,
     days: string,
   ): Promise<void> {
-    await this.moreButton("Edit");
+    await this.moreActionButton("Edit");
     //edit page fill
     await this.editTaskScreen(title, categoryValue, typeValue, desValue, days);
   }
@@ -613,72 +774,9 @@ export class Tasks extends EditTask {
     }
   }
 
-  @step
-  async parentListViewAssert(
-    taskID: string,
-    taskName: string,
-    status: string,
-    priority: string,
-  ): Promise<void> {
-    // Find the task card using Task ID
-    const taskCard = this.page.locator('[role="listitem"]').filter({ hasText: taskID });
 
-    await expect(taskCard).toBeVisible();
-    // Validate Task ID
-    await expect(taskCard.locator("p").filter({ hasText: taskID })).toHaveText(taskID);
-    // Validate Task Name
-    await expect(taskCard.locator('[data-list-card-title="true"]')).toHaveText(taskName,{ useInnerText: true });
-    // Validate Status
-    await expect(taskCard.locator('dt[title="Status"] + dd')).toHaveText(status);
-    // Validate Priority
-    await expect(taskCard.locator('dt[title="Priority"] + dd')).toHaveText(priority);
-  }
 
-  @step
-  async childTaskAssert(
-  parentTaskID: string,
-  childTaskID: string,
-  childTaskName: string,
-  status: string,
-  priority: string,
-  slaStatus: string
-): Promise<void> {
 
-  // Locate parent task using dynamic Task ID
-  const parentRow = this.page.locator('tbody tr:not([aria-label^="Sub-task of"])').filter({ has: this.page.getByText(parentTaskID, { exact: true })});
-
-  await expect(parentRow).toBeVisible();
-
-  // Expand parent task if collapsed
-  const expandButton = parentRow.locator('button[aria-expanded]');
-
-  if (await expandButton.getAttribute('aria-expanded') === 'false') {
-    await expandButton.click();
-  }
-
-  // Locate child task using dynamic Parent ID and Child ID
-  const childRow = this.page.locator('tbody tr[aria-label^="Sub-task of"]').filter({has: this.page.getByText(childTaskID, { exact: true })});
-
-  await expect(childRow).toBeVisible();
-
-  // Validate parent-child relationship
-  await expect(childRow).toHaveAttribute('aria-label',`Sub-task of ${parentTaskID}`);
-
-  // Validate Child Task ID
-  await expect(childRow.getByText(childTaskID, { exact: true })).toBeVisible();
-
-  // Validate Child Task Name
-  await expect(childRow.locator('span[title]')).toHaveText(childTaskName);
-
-  // Validate Status using badge class
-  await expect(childRow.locator('span.bg-status-info-bg')).toHaveText(status);
-
-  // Validate Priority using class
-  await expect(childRow.locator('span.text-secondary').filter({hasText: priority})).toHaveText(priority);
-
-  // Validate SLA Status using badge class
-  await expect(childRow.locator('span.bg-status-success-bg')).toHaveText(slaStatus);
-}
 
 
 
@@ -705,4 +803,150 @@ export class Tasks extends EditTask {
     await fileChooser.setFiles(filePaths);
     console.log(`Files selected: ${filePaths.join(", ")}`);
   }
+
+  
+
+async addDependency(taskID: string): Promise<void> {
+
+  // Step 1: Locate Dependencies section
+  const dependencySection = this.page
+    .locator("section")
+    .filter({
+      has: this.page.getByRole("heading", {
+        name: "Dependencies",
+        exact: true
+      })
+    });
+
+  await expect(dependencySection).toBeVisible();
+
+  // Step 2: Click Add Dependency button
+  await dependencySection
+    .getByRole("button", {
+      name: "Add Dependency",
+      exact: true
+    })
+    .click();
+
+  // Step 3: Search Dependency Task ID
+  const searchInput = this.page.getByRole("searchbox", {
+    name: "Search tasks to depend on"
+  });
+
+  await expect(searchInput).toBeVisible();
+  await searchInput.fill(taskID);
+
+  // Step 4: Locate Task ID in search results
+  const dependencyRow = this.page
+    .locator("ul li")
+    .filter({
+      has: this.page.getByText(taskID, {
+        exact: true
+      })
+    });
+
+  // Step 5: Locate No Matching Tasks message
+  const noMatchingTasks = this.page
+    .locator("ul li")
+    .getByText("No matching tasks", {
+      exact: true
+    });
+
+  // Step 6: Wait for search result or empty state
+  await expect(
+    dependencyRow.or(noMatchingTasks)
+  ).toBeVisible();
+
+  // Step 7: Handle matching task
+  if (await dependencyRow.isVisible()) {
+
+    // Assert Task ID
+    await expect(
+      dependencyRow.locator("span.font-mono")
+    ).toHaveText(taskID);
+
+    // Click Add button
+    await dependencyRow
+      .getByRole("button", {
+        name: "Add",
+        exact: true
+      })
+      .click();
+
+    console.log(`Dependency added: ${taskID}`);
+
+  } else {
+
+    // Assert No Matching Tasks message
+    await expect(noMatchingTasks).toBeVisible();
+    await expect(noMatchingTasks).toHaveText(
+      "No matching tasks"
+    );
+
+    console.log(
+      `No matching tasks found for Task ID: ${taskID}`
+    );
+  }
 }
+
+/**
+ * Select Company from dropdown
+ */
+@step
+async companyDp(companyValue: string): Promise<void> {
+
+  const dropdown = this.page.locator("#quick-company");
+
+  // Check currently selected company
+  if ((await dropdown.innerText()).trim() !== companyValue) {
+
+    await dropdown.click();
+
+    await this.page.getByRole("option", {name: companyValue, exact: true}).click();
+  }
+
+  // Assert selected company
+  await expect(dropdown).toHaveText(companyValue);
+
+} 
+
+ /**
+ * Select Department from dropdown
+ */
+@step
+async departmentDp(departmentValue: string): Promise<void> {
+
+  const dropdown = this.page.locator("#quick-department");
+
+  if ((await dropdown.innerText()).trim() !== departmentValue) {
+
+    await dropdown.click();
+
+    await this.page.getByRole("option", {name: departmentValue,exact: true}).click();
+  }
+
+  // Assert selected Department
+  await expect(dropdown).toHaveText(departmentValue);
+
+}
+
+/**
+ * Select Legal Entity from dropdown
+ */
+@step
+async legalEntityDp(legalEntityValue: string): Promise<void> {
+
+  const dropdown = this.page.locator("#quick-legal-entity");
+
+  if ((await dropdown.innerText()).trim() !== legalEntityValue) {
+
+    await dropdown.click();
+
+    await this.page.getByRole("option", { name: legalEntityValue,exact: true}).click();
+  }
+  // Assert selected Legal Entity
+  await expect(dropdown).toHaveText(legalEntityValue);
+
+}
+}
+ 

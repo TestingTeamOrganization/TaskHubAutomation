@@ -1,6 +1,6 @@
 import { Page } from "@playwright/test";
-import { PageManagers } from "page-manager/Page-Manager";
-import credentials from "tests/fixture/test-data-management/Login.json";
+import { PageManagers } from "page-manager/Page-Managers";
+import credentials from "tests/fixture/test-data-management/login.json";
 import acceptSingle from "tests/fixture/test-data-management/tasks/AcceptTaskSingle.json";
 
 export class AcceptTaskSingleTc {
@@ -50,7 +50,7 @@ for (const { action, status, data } of taskActions) {
 
 }
 //delete
-  await this.pm.task.moreButton("Delete");
+  await this.pm.task.moreActionButton("Delete");
   }
 
   /**
@@ -74,6 +74,9 @@ for (const { action, status, data } of taskActions) {
   async createTask(): Promise<void> {
     await this.pm.task.createTask(
       acceptSingle.createTask.title,
+      acceptSingle.createTask.company,
+      acceptSingle.createTask.legalEntity,
+      acceptSingle.createTask.department,
       acceptSingle.createTask.assignee,
       acceptSingle.createTask.priority,
       acceptSingle.createTask.moreOption,
