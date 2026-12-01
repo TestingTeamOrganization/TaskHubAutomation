@@ -50,11 +50,11 @@ export class EditTask{
 
   }
 
+
+
   async planningTab(){
     //planning 
     await this.page.getByText('Planning', { exact: true }).click();
-
-
 
   }
 
@@ -147,8 +147,7 @@ async assignTo(assignee: string): Promise<void> {
   await assigneeInput.fill(assignee);
 
   // Step 3: Find option containing exact assignee text
-  const assigneeOption = this.page.getByRole("listbox").getByRole("option").filter({has: this.page.getByText(assignee, { exact: true })});
-
+  const assigneeOption = this.page.getByRole("listbox").getByRole("option").filter({ hasText: assignee });
   // Step 4: Click matching option
   await expect(assigneeOption).toBeVisible();
   await assigneeOption.click();
@@ -156,9 +155,8 @@ async assignTo(assignee: string): Promise<void> {
   console.log(`Assignee "${assignee}" selected successfully`);
 }
 
+ 
 
 
-
-      
-    
 }
+

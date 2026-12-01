@@ -1,6 +1,9 @@
 {
     "createTask": {
         "title": "Accept Task, Resume, and Hold",
+        "company": "Test Company",
+        "legalEntity": "Ascent e Digit Solutions Private Limited",
+        "department":"IT",
         "assignee": "Ascent User1",
         "priority": "Low",
         "dueDate": false,

@@ -74,6 +74,9 @@ for (const { action, status, data } of taskActions) {
   async createTask(): Promise<void> {
     await this.pm.task.createTask(
       acceptSingle.createTask.title,
+      acceptSingle.createTask.company,
+      acceptSingle.createTask.legalEntity,
+      acceptSingle.createTask.department,
       acceptSingle.createTask.assignee,
       acceptSingle.createTask.priority,
       acceptSingle.createTask.moreOption,
