@@ -34,40 +34,54 @@ End-to-end UI tests for the **TaskHub** web application, written with [Playwrigh
 ## Project structure: what is stored where
 
 ```
-TaskHub_Automation/
-├── .env                      # Local environment values (NOT committed; Jenkins writes it on each build)
-├── .env.example              # Template for .env (committed)
-├── Jenkinsfile               # Jenkins pipeline definition
-├── playwright.config.ts      # Playwright settings; reads .env and exports appUrls
-├── package.json              # Dependencies
-├── tsconfig.json             # TypeScript settings; baseUrl "." enables imports like 'page-manager/Page-Manager'
+TaskHubAutomation/
+├── .env                          # Local values incl. passwords (NOT committed; Jenkins writes it on each build)
+├── .env.example                  # Template for .env (committed, blank credentials)
+├── .github/                      # CODEOWNERS, GitHub Actions workflows, Copilot agent definitions
+├── .vscode/mcp.json              # Editor MCP settings
+├── Jenkinsfile                   # Jenkins pipeline definition (builds .env from job parameters)
+├── playwright.config.ts          # Playwright settings; loads .env and exports appUrls
+├── package.json                  # Dependencies and scripts
+├── tsconfig.json                 # TypeScript settings; baseUrl "." enables imports like 'page-manager/Page-Managers'
 │
-├── tests/                    # Spec files: what Playwright actually runs
-│   ├── taskhub/
-│   │   ├── login/            # Login specs
-│   │   └── task/             # Task specs (accept, create, due date, filter)
-│   └── fixture/
-│       ├── files/            # Upload files used by attachment tests (.jpeg, .docx)
+├── tests/                        # Spec files: what Playwright actually runs
+│   ├── seed.spec.ts              # Seed/setup spec
+│   ├── specs/
+│   │   ├── login/
+│   │   │   └── login.spec.ts     # Login scenarios
+│   │   └── task/
+│   │       ├── AcceptTask.spec.ts          # Multi-user accept task flow
+│   │       ├── single-user/                # Single-user task specs (accept, parent task, sub-task)
+│   │       └── task-filter/                # Task list filter spec
+│   └── fixture/                  # Test data
+│       ├── files/                # Upload files used by attachment tests (.jpeg, .docx)
 │       └── test-data-management/
-│           ├── Login.json    # Login details per user role (super admin, user one, user two)
-│           └── tasks/        # Input data for each task scenario
+│           ├── credentials.ts    # Login per user role (super admin, user one, user two), read from .env
+│           ├── tasks/            # Input data per task scenario (AcceptTaskSingle, FilterTask, ParentTask, SubTask)
+│           └── utils/
+│               └── Test-Task-Fixture.ts    # Shared fixture helpers for task data
 │
-├── testcases/                # Test-case flows: combine page-object steps into one business scenario
+├── testcases/                    # Test-case flows: combine page-object steps into one business scenario
 │   └── task-tc/
+│       ├── AcceptTaskTc.ts       # Multi-user accept task flow
+│       └── single-user-tc/       # AcceptTaskSingle, FilterTask, ParentTask, SubTask flows
 │
-├── page-object/              # Page Object Model: locators and actions for each screen
-│   ├── menu-screens/         # Login, Tasks, Edit Task, Task Reports screens
-│   ├── navigate-page/        # Menu navigation
-│   └── utils/                # Shared UI helpers (date picker)
+├── page-object/                  # Page Object Model: locators and actions for each screen
+│   ├── menu-screens/
+│   │   ├── login.ts              # Login page
+│   │   ├── tasks-screen/         # Tasks.page.ts, Edit-Task.ts
+│   │   └── reports-screen/       # TaskReports.ts
+│   ├── navigate-page/            # NavigatePage.ts - menu navigation
+│   └── utils/                    # DatePicker.ts - shared UI helper
 │
-├── page-manager/             # PageManagers: one entry point that creates all page objects
-├── helpers/                  # @step decorator that names test steps in reports
-├── reporters/                # Custom QA reporter
+├── page-manager/                 # Page-Managers.ts: one entry point that creates all page objects
+├── helpers/                      # test-steps-decorator.ts: @step decorator that names test steps in reports
+├── reporters/                    # custom-reporter.ts: custom QA reporter
 │
-├── playwright-report/        # Generated: Playwright HTML report (not committed)
-├── test-results/             # Generated: screenshots, videos, traces of failed tests (not committed)
-├── allure-results/           # Generated: raw Allure results (not committed)
-└── custom-report/            # Generated: custom QA report (index.html + results.json, not committed)
+├── playwright-report/            # Generated: Playwright HTML report (not committed)
+├── test-results/                 # Generated: screenshots, videos, traces of failed tests (not committed)
+├── allure-results/               # Generated: raw Allure results (not committed)
+└── custom-report/                # Generated: custom QA report (index.html + results.json, not committed)
 ```
 
 ### How the layers fit together
@@ -113,9 +127,14 @@ The application URL and browser mode come from a `.env` file in the project root
 
 | Variable | Example | Default if missing | What it controls |
 |----------|---------|--------------------|------------------|
-| `BASE_URL` | `https://taskhub.azcentrix.com:4453` | `https://taskhub.azcentrix.com:4453` | The TaskHub server under test. Becomes Playwright's `baseURL`. No trailing slash. |
+| `BASE_URL` | `https://192.168.11.32:8443` | *none - required* | The TaskHub server under test. Becomes Playwright's `baseURL`. No trailing slash. The tests fail with a clear message if it is missing. |
 | `LOGIN_URL` | `/login` | `/login` | Login page path. Specs call `page.goto(appUrls.loginURL)`, which resolves to `BASE_URL + LOGIN_URL`. |
 | `HEADLESS` | `true` / `false` | `false` (headed) | `true` runs without a browser window (CI) at a fixed 1920×1080 viewport. `false` opens a maximized browser window (local debugging). |
+| `SUPER_ADMIN_COMPANY` / `_USERNAME` / `_PASSWORD` | `testing` / `admin` / `***` | *none - required* | Super admin login used by `login.spec.ts`. |
+| `USER1_COMPANY` / `_USERNAME` / `_PASSWORD` | `TEST` / `ascent_user1` / `***` | *none - required* | User one login used by the task specs. |
+| `USER2_COMPANY` / `_USERNAME` / `_PASSWORD` | `TEST` / `ascent_user2` / `***` | *none - required* | User two login used by the AcceptTask multi-user spec. |
+
+No URL or password is hardcoded in the code. Test data reads the logins from `tests/fixture/test-data-management/credentials.ts`, which takes them from these variables.
 
 ### How it is loaded
 
@@ -125,7 +144,7 @@ In `playwright.config.ts`:
 dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
 export const appUrls = {
-  baseURL: process.env.BASE_URL || 'https://taskhub.azcentrix.com:4453',
+  baseURL: requireEnv('BASE_URL'),   // throws if BASE_URL is missing
   loginURL: process.env.LOGIN_URL || '/login',
 };
 ```
@@ -155,8 +174,8 @@ $env:BASE_URL="https://qa-server:4453"; npx playwright test   # PowerShell
 
 ```bash
 npx playwright test                                    # all tests
-npx playwright test tests/taskhub/login                # one folder
-npx playwright test tests/taskhub/login/login.spec.ts  # one file
+npx playwright test tests/specs/login                  # one folder
+npx playwright test tests/specs/login/login.spec.ts    # one file
 npx playwright test --grep @smoke                      # by tag
 npx playwright test --grep @regression
 npx playwright test --headed                           # force a visible browser
@@ -195,12 +214,12 @@ All four folders are generated on each run and are ignored by Git.
 
 ## Jenkins pipeline
 
-The `Jenkinsfile` in the project root defines the CI job. It takes the URL as a build parameter, writes it to `.env`, runs the tests, and publishes the reports.
+The `Jenkinsfile` in the project root defines the CI job. It takes the URL and login values as build parameters, writes them to `.env`, runs the tests, and publishes the reports.
 
 ### Pipeline flow
 
 ```
-Install Dependencies  →  Write .env  →  Clean Old Results  →  Run Playwright Tests  →  Publish reports (always)
+Validate Parameters  →  Install Dependencies  →  Write .env  →  Clean Old Results  →  Run Playwright Tests  →  Publish reports (always)
    npm ci                BASE_URL       deletes the            npx playwright test     HTML reports, Allure,
    playwright install    LOGIN_URL      previous build's       (+ TEST_PATH / tag)     archived artifacts
    chromium              HEADLESS       report folders
@@ -210,22 +229,22 @@ Install Dependencies  →  Write .env  →  Clean Old Results  →  Run Playwrig
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `BASE_URL` | `https://taskhub.azcentrix.com:4453` | Server to test. A trailing `/` is removed automatically. |
+| `BASE_URL` | *(required)* | Server to test, e.g. `https://192.168.11.32:8443`. A trailing `/` is removed automatically. |
 | `LOGIN_URL` | `/login` | Login page path |
-| `TEST_TAG` | *(empty = all)* | Run only matching tests, e.g. `@smoke` or `@regression` |
-| `TEST_PATH` | *(empty = all)* | Run one spec file or folder, e.g. `tests/taskhub/login` |
 | `HEADLESS` | `true` | Run without a browser window. Keep this ticked on CI agents. |
+| `SUPER_ADMIN_COMPANY`, `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_PASSWORD` | *(required)* | Super admin login (password is a masked parameter) |
+| `USER1_COMPANY`, `USER1_USERNAME`, `USER1_PASSWORD` | *(required)* | User one login |
+| `USER2_COMPANY`, `USER2_USERNAME`, `USER2_PASSWORD` | *(required)* | User two login |
+| `TEST_TAG` | *(empty = all)* | Run only matching tests, e.g. `@smoke` or `@regression` |
+| `TEST_PATH` | *(empty = all)* | Run one spec file or folder, e.g. `tests/specs/login` |
+
+The **Validate Parameters** stage fails the build early if any required value is blank. The password values are never printed to the build log, and `.env` is deleted from the agent after the reports are saved.
 
 ### How the URL reaches the tests
 
 1. The person starting the build fills in `BASE_URL` (or keeps the default).
-2. The **Write .env** stage creates `.env` in the Jenkins workspace:
-   ```
-   BASE_URL=<value of the BASE_URL parameter>
-   LOGIN_URL=<value of the LOGIN_URL parameter>
-   HEADLESS=<true|false>
-   ```
-3. `playwright.config.ts` loads that `.env` when the tests start, so every spec uses the chosen server.
+2. The **Write .env** stage creates `.env` in the Jenkins workspace with `BASE_URL`, `LOGIN_URL`, `HEADLESS` and the nine login variables (`SUPER_ADMIN_*`, `USER1_*`, `USER2_*`).
+3. `playwright.config.ts` and `tests/fixture/test-data-management/credentials.ts` load that `.env` when the tests start, so every spec uses the chosen server and logins.
 
 ### Build result
 
@@ -304,7 +323,6 @@ Windows ignores letter case in file names, but Linux does not. Git currently sto
 | `page-manager/page-manager.ts` | `page-manager/Page-Manager` |
 | `helpers/test-steps-decorator.ts` | `helpers/Test-Steps-Decorator` |
 | `page-object/menu-screens/login.ts` | `page-object/menu-screens/Login` |
-| `tests/fixture/test-data-management/login.json` | `tests/fixture/test-data-management/Login.json` |
 
 This works on Windows but fails on a Linux Jenkins agent. To fix it, rename the files in Git so they match the imports:
 
@@ -312,5 +330,4 @@ This works on Windows but fails on a Linux Jenkins agent. To fix it, rename the 
 git mv page-manager/page-manager.ts page-manager/Page-Manager.ts
 git mv helpers/test-steps-decorator.ts helpers/Test-Steps-Decorator.ts
 git mv page-object/menu-screens/login.ts page-object/menu-screens/Login.ts
-git mv tests/fixture/test-data-management/login.json tests/fixture/test-data-management/Login.json
 ```

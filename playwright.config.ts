@@ -6,9 +6,18 @@ import * as path from 'path';
 // Load environment values from .env (written by Jenkins, or created locally from .env.example)
 dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
+// All URLs come from .env - no fallback values are hardcoded here
+function requireEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`Missing ${name} - set it in .env (see .env.example)`);
+  }
+  return value;
+}
+
 export const appUrls = {
-  baseURL: process.env.BASE_URL || 'https://taskhub.azcentrix.com',
-  loginURL: process.env.LOGIN_URL || '/login',
+  baseURL: requireEnv('BASE_URL').replace(/\/+$/, ''),
+  loginURL: process.env.LOGIN_URL?.trim() || '/login',
 };
 
 // Run headed locally by default; set HEADLESS=true in .env (Jenkins does this) for CI agents
