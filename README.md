@@ -127,8 +127,10 @@ The application URL and browser mode come from a `.env` file in the project root
 
 | Variable | Example | Default if missing | What it controls |
 |----------|---------|--------------------|------------------|
-| `BASE_URL` | `https://192.168.11.32:8443` | *none - required* | The TaskHub server under test. Becomes Playwright's `baseURL`. No trailing slash. The tests fail with a clear message if it is missing. |
-| `LOGIN_URL` | `/login` | `/login` | Login page path. Specs call `page.goto(appUrls.loginURL)`, which resolves to `BASE_URL + LOGIN_URL`. |
+| `TESTING_URL` | `https://192.168.11.32:8443` | *none - required* | Testing server. Specs use `appUrls.testing.url` and `appUrls.testing.loginUrl`. No trailing slash. |
+| `LIVE_URL` | `https://taskhub.azcentrix.com` | *none - required* | Live server. Specs use `appUrls.live.url` and `appUrls.live.loginUrl`. No trailing slash. |
+| `TARGET` | `testing` / `live` | `testing` | Which server Playwright's `baseURL` uses. Specs that name `appUrls.testing` or `appUrls.live` are not affected. |
+| `LOGIN_URL` | `/login` | `/login` | Login path. `TESTING_URL + LOGIN_URL` and `LIVE_URL + LOGIN_URL` are the two login pages. |
 | `HEADLESS` | `true` / `false` | `false` (headed) | `true` runs without a browser window (CI) at a fixed 1920×1080 viewport. `false` opens a maximized browser window (local debugging). |
 | `SUPER_ADMIN_COMPANY` / `_USERNAME` / `_PASSWORD` | `testing` / `admin` / `***` | *none - required* | Super admin login used by `login.spec.ts`. |
 | `USER1_COMPANY` / `_USERNAME` / `_PASSWORD` | `TEST` / `ascent_user1` / `***` | *none - required* | User one login used by the task specs. |
@@ -160,8 +162,8 @@ Every spec imports `appUrls` from `playwright.config`, so changing `.env` change
 So you can override a value for a single run without editing the file:
 
 ```bash
-BASE_URL=https://qa-server:4453 npx playwright test           # bash
-$env:BASE_URL="https://qa-server:4453"; npx playwright test   # PowerShell
+TESTING_URL=https://192.168.11.32:8443 npx playwright test           # bash
+$env:TESTING_URL="https://192.168.11.32:8443"; npx playwright test   # PowerShell
 ```
 
 ### Why `.env` is not committed
@@ -220,8 +222,8 @@ The `Jenkinsfile` in the project root defines the CI job. It takes the URL and l
 
 ```
 Validate Parameters  →  Install Dependencies  →  Write .env  →  Clean Old Results  →  Run Playwright Tests  →  Publish reports (always)
-   npm ci                BASE_URL       deletes the            npx playwright test     HTML reports, Allure,
-   playwright install    LOGIN_URL      previous build's       (+ TEST_PATH / tag)     archived artifacts
+   npm ci                TESTING_URL    deletes the            npx playwright test     HTML reports, Allure,
+   playwright install    LIVE_URL       previous build's       (+ TEST_PATH / tag)     archived artifacts
    chromium              HEADLESS       report folders
 ```
 
@@ -229,7 +231,9 @@ Validate Parameters  →  Install Dependencies  →  Write .env  →  Clean Old 
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `BASE_URL` | *(required)* | Server to test, e.g. `https://192.168.11.32:8443`. A trailing `/` is removed automatically. |
+| `TESTING_URL` | `https://192.168.11.32:8443` | *none - required* | Testing server. Specs use `appUrls.testing.url` and `appUrls.testing.loginUrl`. No trailing slash. |
+| `LIVE_URL` | `https://taskhub.azcentrix.com` | *none - required* | Live server. Specs use `appUrls.live.url` and `appUrls.live.loginUrl`. No trailing slash. |
+| `TARGET` | `testing` / `live` | `testing` | Which server Playwright's `baseURL` uses. Specs that name `appUrls.testing` or `appUrls.live` are not affected. |
 | `LOGIN_URL` | `/login` | Login page path |
 | `HEADLESS` | `true` | Run without a browser window. Keep this ticked on CI agents. |
 | `SUPER_ADMIN_COMPANY`, `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_PASSWORD` | *(required)* | Super admin login (password is a masked parameter) |
@@ -242,8 +246,8 @@ The **Validate Parameters** stage fails the build early if any required value is
 
 ### How the URL reaches the tests
 
-1. The person starting the build fills in `BASE_URL` (or keeps the default).
-2. The **Write .env** stage creates `.env` in the Jenkins workspace with `BASE_URL`, `LOGIN_URL`, `HEADLESS` and the nine login variables (`SUPER_ADMIN_*`, `USER1_*`, `USER2_*`).
+1. The person starting the build fills in `BASE_URL` (the live or testing host).
+2. The **Write .env** stage creates `.env` in the Jenkins workspace with `TESTING_URL`, `LIVE_URL`, `LOGIN_URL`, `TARGET`, `HEADLESS` and the nine login variables (`SUPER_ADMIN_*`, `USER1_*`, `USER2_*`).
 3. `playwright.config.ts` and `tests/fixture/test-data-management/credentials.ts` load that `.env` when the tests start, so every spec uses the chosen server and logins.
 
 ### Build result
@@ -308,7 +312,7 @@ Jenkins keeps the last 20 builds. A build times out after 60 minutes, and only o
 
 | Problem | Fix |
 |---------|-----|
-| Tests open the wrong server | Check `.env` in the project root (or the Jenkins `BASE_URL` parameter). A `BASE_URL` set in your shell or system environment overrides `.env`. |
+| Tests open the wrong server | Check `.env` in the project root (or the Jenkins `TESTING_URL` / `LIVE_URL` parameters). A `TESTING_URL` or `LIVE_URL` set in your shell or system environment overrides `.env`. |
 | `Cannot find module 'page-manager/Page-Manager'` (or a similar import error) on a Linux agent | Linux file names are case-sensitive. The file name stored in Git must match the import exactly. See the note below. |
 | Browser fails to launch on Jenkins | Make sure `HEADLESS` is ticked. On Linux, run `npx playwright install-deps chromium` once on the agent. |
 | Playwright report is blank in Jenkins | See [Viewing the Playwright HTML report inside Jenkins](#one-time-jenkins-setup). |

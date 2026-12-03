@@ -4,7 +4,7 @@ import { appUrls } from 'playwright.config';
 import credentials from 'tests/fixture/test-data-management/credentials';
 
 test.beforeEach(async ({ page }) => {
-    await page.goto(appUrls.loginURL);
+    await page.goto(appUrls.testing.loginUrl);
 });
 
 test('Login without Forgot Password @positive @regression', async ({ page }) => {
