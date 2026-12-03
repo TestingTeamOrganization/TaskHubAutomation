@@ -31,7 +31,7 @@ export class AcceptTaskSingleTc {
      //Task Actions 
   const taskActions = [
   { action: "Accept", status: "Accepted", data: acceptSingle.acceptTask },
-  { action: "Start", status: "In Progress", data: acceptSingle.acceptTask },
+  { action: "Start", status: "In Progress", data: acceptSingle.startTask },
   { action: "Pause", status: "On Hold", data: acceptSingle.pauseTask },
   { action: "Resume", status: "In Progress", data: acceptSingle.resumeTask },
   { action: "Complete", status: "Completed", data: acceptSingle.completedTask },

@@ -45,7 +45,7 @@ export class Tasks extends EditTask {
   ): Promise<void> {
     await this.createTaskButton();
 
-    await this.popupField(title,company, legalEntity, department, assignee, priority);
+    await this.popupField(title, company, legalEntity, department, assignee, priority);
 
     if (dueDate) {
       await this.setDueDate(dueDateSelector, date, hour, minute, period);
@@ -437,8 +437,10 @@ async childTaskAssert(
   async popupField(title: string, company: string | undefined, legalEntity: string, department: string, assignee: string, priority: string) {
     // Task Title
     await this.page.locator("#quick-title").fill(title);
+    
     // Company is optional when creating a task.
-    if (company) {
+    const companyDropdown = this.page.locator("#quick-company");
+    if (await companyDropdown.count()>0 && (company)) {
       await this.companyDp(company);
     }
     //legalEntity
@@ -703,6 +705,18 @@ async childTaskAssert(
     await this.closeToast();
     console.log(`${action} Task - ${status} verified successfully`);
   }
+  @step
+  async changeStatusFromDropdown(status: string): Promise<void> {
+    await this.page.locator("#task-status-select").click();
+    await this.page
+      .locator("#task-status-select-list")
+      .getByRole("option", { name: status, exact: true })
+      .click();
+
+    await this.statusText(status);
+    await this.closeToast();
+    console.log(`Status changed from dropdown: ${status}`);
+  }
 
   @step
   async editTaskandSave(
@@ -811,24 +825,17 @@ async childTaskAssert(
 async addDependency(taskID: string): Promise<void> {
 
   // Step 1: Locate Dependencies section
-  const dependencySection = this.page
-    .locator("section")
-    .filter({
-      has: this.page.getByRole("heading", {
-        name: "Dependencies",
-        exact: true
-      })
-    });
+  const dependencySection = this.page.locator("section")
+  .filter({has: this.page.getByRole("heading", {name: "Dependencies",exact: true})});
 
   await expect(dependencySection).toBeVisible();
 
   // Step 2: Click Add Dependency button
   await dependencySection
     .getByRole("button", {
-      name: "Add Dependency",
+      name: "Add dependency",
       exact: true
-    })
-    .click();
+    }).click();
 
   // Step 3: Search Dependency Task ID
   const searchInput = this.page.getByRole("searchbox", {
@@ -949,6 +956,67 @@ async legalEntityDp(legalEntityValue: string): Promise<void> {
   // Assert selected Legal Entity
   await expect(dropdown).toHaveText(legalEntityValue);
 
+}
+@step
+async verifyCompletedStatusDisabled(): Promise<void> {
+
+    // Open the status dropdown
+    await this.page.locator("#task-status-select").click();
+
+    // Locate Completed option
+    const completedOption = this.page.getByRole("option", {
+        name:'Completed'
+    });
+
+    // Verify it is disabled
+    await expect(completedOption).toBeDisabled();
+
+    // Verify the dependency restriction message
+    await expect(completedOption).toContainText(
+        "Dependency Task Pending"
+    );
+
+    // Close the dropdown
+    await this.page.keyboard.press("Escape");
+}
+
+async verifyCompletedStatusEnabled(): Promise<void> {
+
+    // Open the status dropdown
+    await this.page.locator("#task-status-select").click();
+
+    // Locate Completed option
+    const completedOption = this.page.getByRole("option", {
+        name: "Completed"
+    });
+
+    // Verify it is enabled
+    await expect(completedOption).toBeEnabled();
+
+    //click complete status
+   // await completedOption.click();
+}
+
+@step
+async clickDependencyTaskById(taskId: string): Promise<void> {
+  const dependencyTask = this.page
+    .getByRole("region", { name: "Waits for" })
+    .getByRole("link")
+    .filter({ hasText: taskId });
+
+  await expect(dependencyTask).toBeVisible();
+  await dependencyTask.click();
+  
+}
+
+async clickBlockedTaskById(taskId: string): Promise<void> {
+    const blockedTask = this.page
+        .locator('section[aria-label="Blocks"]')
+        .getByRole("link")
+        .filter({ hasText: taskId });
+
+    await expect(blockedTask).toBeVisible();
+    await blockedTask.click();
 }
 }
  

@@ -1,0 +1,27 @@
+{
+    "createDependencyTask": {
+        "title": "DepedencyTask007",
+        "company": "Test Company",
+        "legalEntity": "Ascent e Digit Solutions Private Limited",
+        "department":"Accounts",
+        "assignee": "User1",
+        "priority": "Low",
+        "dueDate": false,
+        "moreOption": false
+    },
+        "assertDependencyTask": {
+        "createdBy": "Ascent User1",
+        "status": "Open",
+        "followers": "Ascent User1"
+    },
+    "createTask": {
+        "title": "Task007",
+        "legalEntity": "Ascent e Digit Solutions Private Limited",
+        "department":"Accounts",
+        "assignee": "User1",
+        "priority": "Low",
+        "dueDate": false,
+        "moreOption": false
+    }
+
+}
