@@ -10,7 +10,7 @@ node_modules/
 # Playwright codegen output
 codegen/
 # Environment (local values / written by Jenkins); .env.example is committed
-
+.env
 
 # Allure
 allure-results/
