@@ -4,7 +4,7 @@ import { AcceptTaskSingleTc } from "testcases/task-tc/single-user-tc/AcceptTaskS
 
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(appUrls.loginURL);
+  await page.goto(appUrls.testing.loginUrl);
 });
 
 

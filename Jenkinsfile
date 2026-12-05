@@ -26,10 +26,14 @@ pipeline {
     }
 
     parameters {
-        string(name: 'BASE_URL', defaultValue: '',
-               description: 'TaskHub application URL the tests run against, e.g. https://192.168.11.32:8443 (no trailing slash)')
+        string(name: 'TESTING_URL', defaultValue: '',
+               description: 'Testing server URL, e.g. https://192.168.11.32:8443 (no trailing slash)')
+        string(name: 'LIVE_URL', defaultValue: '',
+               description: 'Live server URL, e.g. https://taskhub.azcentrix.com (no trailing slash)')
+        choice(name: 'TARGET', choices: ['testing', 'live'],
+               description: 'Which server the default baseURL points to. Specs that use appUrls.testing / appUrls.live always use their own URL.')
         string(name: 'LOGIN_URL', defaultValue: '/login',
-               description: 'Login page path, appended to BASE_URL')
+               description: 'Login page path, appended to each server URL')
         booleanParam(name: 'HEADLESS', defaultValue: true,
                      description: 'Run the browser without a window (keep ticked on CI agents)')
 
@@ -61,7 +65,7 @@ pipeline {
             steps {
                 script {
                     def required = [
-                        'BASE_URL', 'SUPER_ADMIN_COMPANY', 'SUPER_ADMIN_USERNAME', 'SUPER_ADMIN_PASSWORD',
+                        'TESTING_URL', 'LIVE_URL', 'SUPER_ADMIN_COMPANY', 'SUPER_ADMIN_USERNAME', 'SUPER_ADMIN_PASSWORD',
                         'USER1_COMPANY', 'USER1_USERNAME', 'USER1_PASSWORD',
                         'USER2_COMPANY', 'USER2_USERNAME', 'USER2_PASSWORD'
                     ]
@@ -86,12 +90,15 @@ pipeline {
         stage('Write .env') {
             steps {
                 script {
-                    def baseUrl = params.BASE_URL.trim().replaceAll('/+$', '')
+                    def testingUrl = params.TESTING_URL.trim().replaceAll('/+$', '')
+                    def liveUrl = params.LIVE_URL.trim().replaceAll('/+$', '')
                     def loginUrl = params.LOGIN_URL.trim()
 
                     def lines = [
-                        "BASE_URL=${envValue(baseUrl)}",
+                        "TESTING_URL=${envValue(testingUrl)}",
+                        "LIVE_URL=${envValue(liveUrl)}",
                         "LOGIN_URL=${envValue(loginUrl)}",
+                        "TARGET=${params.TARGET}",
                         "HEADLESS=${params.HEADLESS}",
                         "",
                         "SUPER_ADMIN_COMPANY=${envValue(params.SUPER_ADMIN_COMPANY.trim())}",
@@ -109,7 +116,7 @@ pipeline {
                     ]
                     writeFile file: '.env', text: lines.join('\n')
                     // Never print the passwords to the build log
-                    echo "Tests will run against ${baseUrl}${loginUrl} (headless: ${params.HEADLESS}); credentials written to .env"
+                    echo "Testing: ${testingUrl}${loginUrl} | Live: ${liveUrl}${loginUrl} | TARGET=${params.TARGET} | headless: ${params.HEADLESS} | credentials written to .env"
                 }
             }
         }

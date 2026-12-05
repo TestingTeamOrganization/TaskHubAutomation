@@ -44,18 +44,27 @@ export class LoginPage {
 
     await this.page.waitForLoadState("networkidle");
 
-    const dashboard = this.page.getByRole("heading", {name: "Dashboard",exact: true,});
+    const dashboard = this.page.getByRole("heading", {
+      name: "Dashboard",
+      exact: true,
+    });
 
-    const groupDashboard = this.page.getByRole("heading", {name: "Group Dashboard",exact: true,});
-
-    if (await dashboard.isVisible()) {
-      await dashboard.click();
-      console.log("Dashboard is present and clicked");
-    } else if (await groupDashboard.isVisible()) {
-      await groupDashboard.click();
-      console.log("Group Dashboard is present and clicked");
-    } else {
-      throw new Error("Neither Dashboard nor Group Dashboard is present");
+    const groupDashboard = this.page.getByRole("heading", {
+      name: "Group Dashboard",
+      exact: true,
+    });
+    try {
+      await dashboard.waitFor({ state: "visible", timeout: 2000 });
+      await dashboard.hover();
+      console.log("Dashboard is present and hovered");
+    } catch {
+      try {
+        await groupDashboard.waitFor();
+        await groupDashboard.hover();
+        console.log("Group Dashboard is present and hovered");
+      } catch {
+        throw new Error("Neither Dashboard nor Group Dashboard is present");
+      }
     }
   }
 

@@ -15,9 +15,20 @@ function requireEnv(name: string): string {
   return value;
 }
 
+const loginPath = process.env.LOGIN_URL?.trim() || '/login';
+const normalize = (url: string) => url.replace(/\/+$/, '');
+
+const testingUrl = normalize(requireEnv('TESTING_URL'));
+const liveUrl = normalize(requireEnv('LIVE_URL'));
+
+// Usage in specs:  page.goto(appUrls.testing.loginUrl)   or   appUrls.testing.url
 export const appUrls = {
-  baseURL: requireEnv('BASE_URL').replace(/\/+$/, ''),
-  loginURL: process.env.LOGIN_URL?.trim() || '/login',
+  testing: { url: testingUrl, loginUrl: testingUrl + loginPath },
+  live: { url: liveUrl, loginUrl: liveUrl + loginPath },
+
+  // Playwright baseURL and relative paths: TARGET=testing (default) or TARGET=live
+  baseURL: process.env.TARGET?.trim().toLowerCase() === 'live' ? liveUrl : testingUrl,
+  loginURL: loginPath,
 };
 
 // Run headed locally by default; set HEADLESS=true in .env (Jenkins does this) for CI agents

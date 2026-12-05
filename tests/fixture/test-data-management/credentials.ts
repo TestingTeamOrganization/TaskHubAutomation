@@ -19,8 +19,8 @@ function login(prefix: string) {
 
 const credentials = {
   super_admin_credentials: login('SUPER_ADMIN'),
-  userone_credentials: login('USER1'),
-  usertwo_credentials: login('USER2'),
+  Lead_credentials: login('LEAD'),
+  Junior_credentials: login('JUNIOR'),
 };
 
 export default credentials;

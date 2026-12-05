@@ -3,7 +3,7 @@ import { AcceptTaskTc } from 'testcases/task-tc/AcceptTaskTc';
 import { appUrls } from 'playwright.config';
 
 test.beforeEach(async ({ page }) => {
-    await page.goto(appUrls.loginURL);
+    await page.goto(appUrls.testing.loginUrl);
 });
 
 test(
