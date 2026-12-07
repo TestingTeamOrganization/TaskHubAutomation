@@ -133,8 +133,9 @@ The application URL and browser mode come from a `.env` file in the project root
 | `LOGIN_URL` | `/login` | `/login` | Login path. `TESTING_URL + LOGIN_URL` and `LIVE_URL + LOGIN_URL` are the two login pages. |
 | `HEADLESS` | `true` / `false` | `false` (headed) | `true` runs without a browser window (CI) at a fixed 1920×1080 viewport. `false` opens a maximized browser window (local debugging). |
 | `SUPER_ADMIN_COMPANY` / `_USERNAME` / `_PASSWORD` | `testing` / `admin` / `***` | *none - required* | Super admin login used by `login.spec.ts`. |
-| `USER1_COMPANY` / `_USERNAME` / `_PASSWORD` | `TEST` / `ascent_user1` / `***` | *none - required* | User one login used by the task specs. |
-| `USER2_COMPANY` / `_USERNAME` / `_PASSWORD` | `TEST` / `ascent_user2` / `***` | *none - required* | User two login used by the AcceptTask multi-user spec. |
+| `LEAD_COMPANY` / `_USERNAME` / `_PASSWORD` | `testing` / `Lead` / `***` | *none - required* | Lead login used by the task specs and "Login with Remember Me". |
+| `SENIOR_COMPANY` / `_USERNAME` / `_PASSWORD` | `testing` / `Senior` / `***` | *none - required* | Senior admin login. |
+| `JUNIOR_COMPANY` / `_USERNAME` / `_PASSWORD` | `testing` / `Junior` / `***` | *none - required* | Junior login used by the AcceptTask multi-user spec. |
 
 No URL or password is hardcoded in the code. Test data reads the logins from `tests/fixture/test-data-management/credentials.ts`, which takes them from these variables.
 
@@ -237,8 +238,9 @@ Validate Parameters  →  Install Dependencies  →  Write .env  →  Clean Old 
 | `LOGIN_URL` | `/login` | Login page path |
 | `HEADLESS` | `true` | Run without a browser window. Keep this ticked on CI agents. |
 | `SUPER_ADMIN_COMPANY`, `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_PASSWORD` | *(required)* | Super admin login (password is a masked parameter) |
-| `USER1_COMPANY`, `USER1_USERNAME`, `USER1_PASSWORD` | *(required)* | User one login |
-| `USER2_COMPANY`, `USER2_USERNAME`, `USER2_PASSWORD` | *(required)* | User two login |
+| `LEAD_COMPANY`, `LEAD_USERNAME`, `LEAD_PASSWORD` | *(required)* | Lead login (password is a masked parameter) |
+| `SENIOR_COMPANY`, `SENIOR_USERNAME`, `SENIOR_PASSWORD` | *(required)* | Senior admin login (password is a masked parameter) |
+| `JUNIOR_COMPANY`, `JUNIOR_USERNAME`, `JUNIOR_PASSWORD` | *(required)* | Junior login |
 | `TEST_TAG` | *(empty = all)* | Run only matching tests, e.g. `@smoke` or `@regression` |
 | `TEST_PATH` | *(empty = all)* | Run one spec file or folder, e.g. `tests/specs/login` |
 
@@ -247,7 +249,7 @@ The **Validate Parameters** stage fails the build early if any required value is
 ### How the URL reaches the tests
 
 1. The person starting the build fills in `BASE_URL` (the live or testing host).
-2. The **Write .env** stage creates `.env` in the Jenkins workspace with `TESTING_URL`, `LIVE_URL`, `LOGIN_URL`, `TARGET`, `HEADLESS` and the nine login variables (`SUPER_ADMIN_*`, `USER1_*`, `USER2_*`).
+2. The **Write .env** stage creates `.env` in the Jenkins workspace with `TESTING_URL`, `LIVE_URL`, `LOGIN_URL`, `TARGET`, `HEADLESS` and the login variables (`SUPER_ADMIN_*`, `LEAD_*`, `SENIOR_*`, `JUNIOR_*`).
 3. `playwright.config.ts` and `tests/fixture/test-data-management/credentials.ts` load that `.env` when the tests start, so every spec uses the chosen server and logins.
 
 ### Build result
