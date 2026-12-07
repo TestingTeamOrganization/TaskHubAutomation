@@ -26,9 +26,9 @@ pipeline {
     }
 
     parameters {
-        string(name: 'TESTING_URL', defaultValue: '',
+        string(name: 'TESTING_URL', defaultValue: 'https://192.168.11.32:8443',
                description: 'Testing server URL, e.g. https://192.168.11.32:8443 (no trailing slash)')
-        string(name: 'LIVE_URL', defaultValue: '',
+        string(name: 'LIVE_URL', defaultValue: 'https://taskhub.azcentrix.com',
                description: 'Live server URL, e.g. https://taskhub.azcentrix.com (no trailing slash)')
         choice(name: 'TARGET', choices: ['testing', 'live'],
                description: 'Which server the default baseURL points to. Specs that use appUrls.testing / appUrls.live always use their own URL.')
@@ -37,17 +37,21 @@ pipeline {
         booleanParam(name: 'HEADLESS', defaultValue: true,
                      description: 'Run the browser without a window (keep ticked on CI agents)')
 
-        string(name: 'SUPER_ADMIN_COMPANY', defaultValue: '', description: 'Super admin - company / tenant code')
-        string(name: 'SUPER_ADMIN_USERNAME', defaultValue: '', description: 'Super admin - username')
+        string(name: 'SUPER_ADMIN_COMPANY', defaultValue: 'testing', description: 'Super admin - company / tenant code')
+        string(name: 'SUPER_ADMIN_USERNAME', defaultValue: 'admin', description: 'Super admin - username')
         password(name: 'SUPER_ADMIN_PASSWORD', defaultValue: '', description: 'Super admin - password')
 
-        string(name: 'USER1_COMPANY', defaultValue: '', description: 'User one - company / tenant code')
-        string(name: 'USER1_USERNAME', defaultValue: '', description: 'User one - username')
-        password(name: 'USER1_PASSWORD', defaultValue: '', description: 'User one - password')
+        string(name: 'LEAD_COMPANY', defaultValue: 'testing', description: 'Lead - company / tenant code')
+        string(name: 'LEAD_USERNAME', defaultValue: 'Lead', description: 'Lead - username')
+        password(name: 'LEAD_PASSWORD', defaultValue: '', description: 'Lead - password')
 
-        string(name: 'USER2_COMPANY', defaultValue: '', description: 'User two - company / tenant code')
-        string(name: 'USER2_USERNAME', defaultValue: '', description: 'User two - username')
-        password(name: 'USER2_PASSWORD', defaultValue: '', description: 'User two - password')
+        string(name: 'SENIOR_COMPANY', defaultValue: 'testing', description: 'Senior - company / tenant code')
+        string(name: 'SENIOR_USERNAME', defaultValue: 'Senior', description: 'Senior - username')
+        password(name: 'SENIOR_PASSWORD', defaultValue: '', description: 'Senior - password')
+
+        string(name: 'JUNIOR_COMPANY', defaultValue: 'testing', description: 'Junior - company / tenant code')
+        string(name: 'JUNIOR_USERNAME', defaultValue: 'Junior', description: 'Junior - username')
+        password(name: 'JUNIOR_PASSWORD', defaultValue: '', description: 'Junior - password')
 
         string(name: 'TEST_TAG', defaultValue: '',
                description: 'Run only tests with this tag, e.g. @smoke or @regression. Leave empty to run all tests.')
@@ -66,8 +70,9 @@ pipeline {
                 script {
                     def required = [
                         'TESTING_URL', 'LIVE_URL', 'SUPER_ADMIN_COMPANY', 'SUPER_ADMIN_USERNAME', 'SUPER_ADMIN_PASSWORD',
-                        'USER1_COMPANY', 'USER1_USERNAME', 'USER1_PASSWORD',
-                        'USER2_COMPANY', 'USER2_USERNAME', 'USER2_PASSWORD'
+                        'LEAD_COMPANY', 'LEAD_USERNAME', 'LEAD_PASSWORD',
+                        'SENIOR_COMPANY', 'SENIOR_USERNAME', 'SENIOR_PASSWORD',
+                        'JUNIOR_COMPANY', 'JUNIOR_USERNAME', 'JUNIOR_PASSWORD'
                     ]
                     def missing = required.findAll { !params[it]?.toString()?.trim() }
                     if (missing) {
@@ -105,13 +110,17 @@ pipeline {
                         "SUPER_ADMIN_USERNAME=${envValue(params.SUPER_ADMIN_USERNAME.trim())}",
                         "SUPER_ADMIN_PASSWORD=${envValue(params.SUPER_ADMIN_PASSWORD)}",
                         "",
-                        "USER1_COMPANY=${envValue(params.USER1_COMPANY.trim())}",
-                        "USER1_USERNAME=${envValue(params.USER1_USERNAME.trim())}",
-                        "USER1_PASSWORD=${envValue(params.USER1_PASSWORD)}",
+                        "LEAD_COMPANY=${envValue(params.LEAD_COMPANY.trim())}",
+                        "LEAD_USERNAME=${envValue(params.LEAD_USERNAME.trim())}",
+                        "LEAD_PASSWORD=${envValue(params.LEAD_PASSWORD)}",
                         "",
-                        "USER2_COMPANY=${envValue(params.USER2_COMPANY.trim())}",
-                        "USER2_USERNAME=${envValue(params.USER2_USERNAME.trim())}",
-                        "USER2_PASSWORD=${envValue(params.USER2_PASSWORD)}",
+                        "SENIOR_COMPANY=${envValue(params.SENIOR_COMPANY.trim())}",
+                        "SENIOR_USERNAME=${envValue(params.SENIOR_USERNAME.trim())}",
+                        "SENIOR_PASSWORD=${envValue(params.SENIOR_PASSWORD)}",
+                        "",
+                        "JUNIOR_COMPANY=${envValue(params.JUNIOR_COMPANY.trim())}",
+                        "JUNIOR_USERNAME=${envValue(params.JUNIOR_USERNAME.trim())}",
+                        "JUNIOR_PASSWORD=${envValue(params.JUNIOR_PASSWORD)}",
                         ""
                     ]
                     writeFile file: '.env', text: lines.join('\n')
