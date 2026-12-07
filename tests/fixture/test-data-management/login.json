@@ -13,5 +13,11 @@
         "company":"TEST",
         "userName":"ascent_user2",
         "password":"Pass@135"
+    },
+    "userthree_credentials":{
+        "company":"TEST",
+        "userName":"user1",
+        "password":"Pass@135"
     }
+
 }
