@@ -4,11 +4,11 @@ import { AcceptTaskSingleTc } from "testcases/task-tc/single-user-tc/AcceptTaskS
 
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(appUrls.loginURL);
+  await page.goto(appUrls.testing.loginUrl);
 });
 
 
-test.describe("Task Lifecycle Validation @regression @smoke", () => {
+test.describe("Task Lifecycle Validation @regression @sanity", () => {
 
   test(
     `Verify task creation and complete task lifecycle:

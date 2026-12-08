@@ -6,9 +6,29 @@ import * as path from 'path';
 // Load environment values from .env (written by Jenkins, or created locally from .env.example)
 dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
+// All URLs come from .env - no fallback values are hardcoded here
+function requireEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`Missing ${name} - set it in .env (see .env.example)`);
+  }
+  return value;
+}
+
+const loginPath = process.env.LOGIN_URL?.trim() || '/login';
+const normalize = (url: string) => url.replace(/\/+$/, '');
+
+const testingUrl = normalize(requireEnv('TESTING_URL'));
+const liveUrl = normalize(requireEnv('LIVE_URL'));
+
+// Usage in specs:  page.goto(appUrls.testing.loginUrl)   or   appUrls.testing.url
 export const appUrls = {
-  baseURL: process.env.BASE_URL || 'https://taskhub.azcentrix.com',
-  loginURL: process.env.LOGIN_URL || '/login',
+  testing: { url: testingUrl, loginUrl: testingUrl + loginPath },
+  live: { url: liveUrl, loginUrl: liveUrl + loginPath },
+
+  // Playwright baseURL and relative paths: TARGET=testing (default) or TARGET=live
+  baseURL: process.env.TARGET?.trim().toLowerCase() === 'live' ? liveUrl : testingUrl,
+  loginURL: loginPath,
 };
 
 // Run headed locally by default; set HEADLESS=true in .env (Jenkins does this) for CI agents

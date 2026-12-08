@@ -1,7 +1,7 @@
 import { PageManagers } from "page-manager/Page-Managers"; 
-import credentials from "tests/fixture/test-data-management/login.json";
+import credentials from "tests/fixture/test-data-management/credentials";
 import task from "tests/fixture/test-data-management/tasks/DependencyTask.json";
-import type { Page } from "@playwright/test";
+import { Page,expect } from "@playwright/test";
 
 export class DependencyTaskTc{
      private pm: PageManagers;
@@ -40,7 +40,7 @@ for (const { action, status } of taskActions) {
 }
  
 //verify the complete status is disabled
-  await this.pm.task.verifyCompletedStatusDisabled();
+  await this.pm.task.verifyCompletStatusDisabledDepen();
 
 //navigate to dependency task
 await this.completeDependencyTask(taskID);
@@ -58,7 +58,7 @@ await this.pm.task.verifyCompletedStatusEnabled();
   }
 
   async createTaskAndGetID(): Promise<string> {
-    const user1 = credentials.userone_credentials;
+    const user1 = credentials.Lead_credentials;
 
     await this.pm.login.loginPage(
       user1.company,
@@ -75,8 +75,9 @@ await this.pm.task.verifyCompletedStatusEnabled();
       task.createDependencyTask.department,
       task.createDependencyTask.assignee,
       task.createDependencyTask.priority,
-      task.createDependencyTask.dueDate,
       task.createDependencyTask.moreOption,
+      task.createDependencyTask.dueDate
+      
     );
 
     //taskID
@@ -89,7 +90,7 @@ await this.pm.task.verifyCompletedStatusEnabled();
  async createTaskAndGetID2(): Promise<string> {
     await this.pm.task.createTask(
       task.createTask.title,
-      undefined,
+      task.createTask.company,
       task.createTask.legalEntity,
       task.createTask.department,
       task.createTask.assignee,
@@ -107,7 +108,7 @@ await this.pm.task.verifyCompletedStatusEnabled();
    async logoutAndLoginUser1(): Promise<void> {
     await this.pm.login.logout();
 
-    const user2 = credentials.user1_credentials;
+    const user2 = credentials.Junior_credentials;
 
     await this.pm.login.loginPage(
       user2.company,
@@ -149,9 +150,8 @@ async cancelDependencyTask(): Promise<void>
   await this.pm.task.cancelTask(
     task.cancelTask.status
 );
-}
- 
 
+}
 
 
 }

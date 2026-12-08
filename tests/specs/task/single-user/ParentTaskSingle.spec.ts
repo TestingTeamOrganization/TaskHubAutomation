@@ -4,7 +4,7 @@ import { appUrls } from "playwright.config";
 import { ParentTaskTC } from "testcases/task-tc/single-user-tc/ParentTask-Tc";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(appUrls.loginURL);
+  await page.goto(appUrls.testing.loginUrl);
 });
 
 test.describe("Parent Task - Checklist and Attachment @regression @smoke", () => {

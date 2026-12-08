@@ -16,6 +16,7 @@
     },
     "createTask": {
         "title": "Task007",
+        "company":"",
         "legalEntity": "Ascent e Digit Solutions Private Limited",
         "department":"Accounts",
         "assignee": "User1",
@@ -27,5 +28,4 @@
         "action":"In Progress",
         "status": "Cancelled"
     }
-
 }

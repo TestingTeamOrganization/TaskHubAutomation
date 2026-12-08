@@ -1,5 +1,5 @@
 import { PageManagers } from "page-manager/Page-Managers"; 
-import credentials from "tests/fixture/test-data-management/login.json";
+import credentials from "tests/fixture/test-data-management/credentials";
 import task from "tests/fixture/test-data-management/tasks/AcceptTaskSingle.json";
 import type { Page } from "@playwright/test";
 
@@ -28,7 +28,7 @@ export class AcceptTaskTc {
   }
 
   async createTaskAndGetID(): Promise<string> {
-    const user1 = credentials.userone_credentials;
+    const user1 = credentials.Lead_credentials;
 
     await this.pm.login.loginPage(
       user1.company,
@@ -59,7 +59,7 @@ export class AcceptTaskTc {
   async logoutAndLoginUser2(): Promise<void> {
     await this.pm.login.logout();
 
-    const user2 = credentials.usertwo_credentials;
+    const user2 = credentials.Junior_credentials;
 
     await this.pm.login.loginPage(
       user2.company,

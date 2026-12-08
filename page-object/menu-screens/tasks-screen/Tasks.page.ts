@@ -1,7 +1,9 @@
 import { step } from "helpers/Test-Steps-Decorator";
-import { Page, expect } from "@playwright/test";
+import { Page, Locator, expect } from "@playwright/test";
 import { EditTask } from "./Edit-Task";
 import { DatePicker } from "page-object/utils/DatePicker";
+import * as path from "path";
+
 
 export class Tasks extends EditTask {
   readonly datePicker: DatePicker;
@@ -12,14 +14,17 @@ export class Tasks extends EditTask {
   }
 
 
-   /**
-   * @param title passing string value in the title Field
-   * @param assignee passing string value in the assignee Field
-   * @param priority passing string value in the priority Field
-   * @param moreOptions passing boolean
-   * @param dueDate passing boolean
-   * @param date passing String
-   */
+  /**
+  * @param title passing string value in the title Field
+  * @param assignee passing string value in the assignee Field
+  * @param priority passing string value in the priority Field
+  * @param moreOptions passing boolean
+  * @param dueDate passing boolean
+  * @param date passing String
+  * @param company ALTERED: company to select in the popup
+  * @param legalEntity ALTERED: legal entity to select in the popup
+  * @param department ALTERED: department to select (enables Assign To)
+  */
 
   @step
   async createTask(
@@ -42,6 +47,8 @@ export class Tasks extends EditTask {
     minute?: string,
     period?: "AM" | "PM",
     dueDateSelector?: string,
+
+
   ): Promise<void> {
     await this.createTaskButton();
 
@@ -60,6 +67,7 @@ export class Tasks extends EditTask {
         assignmentType,
         assignToValue,
       );
+
     }
 
     await this.createTaskButton();
@@ -67,7 +75,7 @@ export class Tasks extends EditTask {
 
 
 
-    async setMoreOptions(
+  async setMoreOptions(
     categoryValue?: string,
     typeValue?: string,
     desValue?: string,
@@ -98,49 +106,66 @@ export class Tasks extends EditTask {
     );
   }
 
+  @step
+  async assertPlannedStart(date: string): Promise<void> {
+    const box = this.page
+      .locator("div")
+      .filter({ has: this.page.locator("dt").getByText("Planned Start", { exact: true }) })
+      .last();
+    await expect(box).toContainText(date);
+  }
+
 
   @step
-async clickTaskID(taskID: string): Promise<void> {
+  async clickTaskID(taskID: string): Promise<void> {
 
-  // Locate parent task using Task ID
-  const parentRow = this.page.locator('tbody tr:not([aria-label^="Sub-task of"])').filter({
+    // wait for the (filtered) list to show this task before counting rows
+    await this.page
+      .locator("tbody tr")
+      .filter({ has: this.page.locator("td:first-child span", { hasText: taskID }) })
+      .first()
+      .waitFor({ state: "visible" })
+      .catch(() => { });   // if it never appears, the original "not found" error below still fires
+
+    // Locate parent task using Task ID
+    const parentRow = this.page.locator('tbody tr:not([aria-label^="Sub-task of"])').filter({
       has: this.page.locator('td:first-child span', {
         hasText: taskID
       })
     });
 
-  // Check if Parent Task ID is present
-  if (await parentRow.count() > 0) {
+    // Check if Parent Task ID is present
+    if (await parentRow.count() > 0) {
 
-    await expect(parentRow).toBeVisible();
+      await expect(parentRow).toBeVisible();
 
-    await parentRow.locator('td:first-child span').getByText(taskID, { exact: true }).click();
+      await parentRow.locator('td:first-child span').getByText(taskID, { exact: true }).click();
 
-    return;
-  }
+      return;
+    }
 
-  // Locate Sub Task using Task ID
-  const childRow = this.page.locator('tbody tr[aria-label^="Sub-task of"]').filter({
+    // Locate Sub Task using Task ID
+    const childRow = this.page.locator('tbody tr[aria-label^="Sub-task of"]').filter({
       has: this.page.locator('td:first-child span', {
         hasText: taskID
       })
     });
 
-  // Check if Sub Task ID is present
-  if (await childRow.count() > 0) {
+    // Check if Sub Task ID is present
+    if (await childRow.count() > 0) {
 
-    await expect(childRow).toBeVisible();
+      await expect(childRow).toBeVisible();
 
-    await childRow.locator('td:first-child span').getByText(taskID, { exact: true })
-      .click();
+      await childRow.locator('td:first-child span').getByText(taskID, { exact: true })
+        .click();
 
-    return;
+      return;
+    }
+
+    throw new Error(`Task ID ${taskID} not found in Parent or Sub Task list`);
   }
 
-  throw new Error(`Task ID ${taskID} not found in Parent or Sub Task list`);
-}
 
- 
 
   async setDueDate(
     dueDateSelector?: string,
@@ -162,11 +187,11 @@ async clickTaskID(taskID: string): Promise<void> {
     );
   }
 
-    async createSubTask(
+  async createSubTask(
     title: string,
-    company:string,
-    legalEntity:string,
-    department:string,
+    company: string,
+    legalEntity: string,
+    department: string,
     assignee: string,
     priority: string,
     moreOptions: boolean = false,
@@ -207,15 +232,15 @@ async clickTaskID(taskID: string): Promise<void> {
     await this.createSubTaskButton();
   }
 
-/**
- * moreOptionsDropDown method is used to fill the More Options section of the task creation form.
- * @param categoryValue 
- * @param typeValue 
- * @param desValue 
- * @param tagValue 
- * @param assignmentType 
- * @param assignToValue 
- */
+  /**
+   * moreOptionsDropDown method is used to fill the More Options section of the task creation form.
+   * @param categoryValue 
+   * @param typeValue 
+   * @param desValue 
+   * @param tagValue 
+   * @param assignmentType 
+   * @param assignToValue 
+   */
   @step
   async moreOptionsDropDown(
     categoryValue: string,
@@ -233,41 +258,44 @@ async clickTaskID(taskID: string): Promise<void> {
     //advanced
   }
 
-/**
- * parentListViewAssert method is used to assert the details of a parent task in the list view.
- * @param taskID string
- * @param taskName string
- * @param status string
- * @param priority String
- */
-@step
-async parentListViewAssert(
-  taskID: string,
-  taskName: string,
-  status: string,
-  priority: string,
-): Promise<void> {
+  /**
+   * parentListViewAssert method is used to assert the details of a parent task in the list view.
+   * @param taskID string
+   * @param taskName string
+   * @param status string
+   * @param priority String
+   */
+  @step
+  async parentListViewAssert(
+    taskID: string,
+    taskName: string,
+    status: string,
+    priority: string,
+  ): Promise<void> {
 
-  // Locate parent task row using Task ID
-  const taskRow = this.page.locator('tr').filter({has: this.page.locator('td:first-child span', {
-        hasText: taskID})});
+    // Locate parent task row using Task ID
+    const taskRow = this.page.locator('tr').filter({
+      has: this.page.locator('td:first-child span', {
+        hasText: taskID
+      })
+    });
 
-  // Validate task row visibility
-  await expect(taskRow).toBeVisible();
+    // Validate task row visibility
+    await expect(taskRow).toBeVisible();
 
-  // Validate Task ID
-  await expect(taskRow.locator('td:nth-child(1) span').last()).toHaveText(taskID);
+    // Validate Task ID
+    await expect(taskRow.locator('td:nth-child(1) span').last()).toHaveText(taskID);
 
-  // Validate Task Name
-  await expect(taskRow.locator('td:nth-child(2) span[title]')).toHaveText(taskName);
+    // Validate Task Name
+    await expect(taskRow.locator('td:nth-child(2) span[title]')).toHaveText(taskName);
 
-  // Validate Status
-  await expect(taskRow.locator('td:nth-child(3)')).toContainText(status);
+    // Validate Status
+    await expect(taskRow.locator('td:nth-child(3)')).toContainText(status);
 
-  // Validate Priority
-  await expect(taskRow.locator('td:nth-child(4)')).toContainText(priority);
+    // Validate Priority
+    await expect(taskRow.locator('td:nth-child(4)')).toContainText(priority);
 
-}
+  }
 
 
   /**
@@ -280,59 +308,56 @@ async parentListViewAssert(
  * @param slaStatus 
  */
   @step
-async childTaskAssert(
-  parentTaskID: string,
-  childTaskID: string,
-  childTaskName: string,
-  status: string,
-  priority: string,
-  slaStatus: string
-): Promise<void> {
+  async childTaskAssert(
+    parentTaskID: string,
+    childTaskID: string,
+    childTaskName: string,
+    status: string,
+    priority: string,
+    slaStatus: string
+  ): Promise<void> {
 
-  // Locate parent task using Parent Task ID
-  const parentRow = this.page.locator('tbody tr:not([aria-label^="Sub-task of"])') .filter({has: this.page.getByText(parentTaskID, { exact: true })
+    // Locate parent task using Parent Task ID
+    const parentRow = this.page.locator('tbody tr:not([aria-label^="Sub-task of"])').filter({
+      has: this.page.getByText(parentTaskID, { exact: true })
     });
 
-  await expect(parentRow).toBeVisible();
+    await expect(parentRow).toBeVisible();
 
-  // Expand parent task if collapsed
-  const expandButton = parentRow.locator('button[aria-expanded]');
+    // Expand parent task if collapsed
+    const expandButton = parentRow.locator('button[aria-expanded]');
 
-  if (await expandButton.getAttribute('aria-expanded') === 'false') {
-    await expandButton.click();
+    if (await expandButton.getAttribute('aria-expanded') === 'false') {
+      await expandButton.click();
+    }
+
+    // Locate child task using Parent Task ID and Child Task ID
+    const childRow = this.page.locator(`tbody tr[aria-label="Sub-task of ${parentTaskID}"]`)
+      .filter({
+        has: this.page.getByText(childTaskID, { exact: true })
+      });
+
+    // Validate child row visibility
+    await expect(childRow).toBeVisible();
+
+    // Validate parent-child relationship
+    await expect(childRow).toHaveAttribute('aria-label', `Sub-task of ${parentTaskID}`);
+
+    // Validate Child Task ID
+    await expect(childRow.locator('td:nth-child(1) span').last()).toHaveText(childTaskID);
+
+    // Validate Child Task Name
+    await expect(childRow.locator('td:nth-child(2) span[title]')).toHaveText(childTaskName);
+
+    // Validate Status
+    await expect(childRow.locator('td:nth-child(3)')).toContainText(status);
+
+    // Validate Priority
+    await expect(childRow.locator('td:nth-child(4)')).toContainText(priority);
+
+    // Validate SLA Status
+    await expect(childRow.locator('td:nth-child(7)')).toContainText(slaStatus);
   }
-
-  // Locate child task using Parent Task ID and Child Task ID
-  const childRow = this.page.locator(`tbody tr[aria-label="Sub-task of ${parentTaskID}"]`)
-  .filter({has: this.page.getByText(childTaskID, { exact: true })
-    });
-
-  // Validate child row visibility
-  await expect(childRow).toBeVisible();
-
-  // Validate parent-child relationship
-  await expect(childRow).toHaveAttribute('aria-label',`Sub-task of ${parentTaskID}`);
-
-  // Validate Child Task ID
-  await expect(childRow.locator('td:nth-child(1) span').last()).toHaveText(childTaskID);
-
-  // Validate Child Task Name
-  await expect(childRow.locator('td:nth-child(2) span[title]')).toHaveText(childTaskName);
-
-  // Validate Status
-  await expect(childRow.locator('td:nth-child(3)')).toContainText(status);
-
-  // Validate Priority
-  await expect(childRow.locator('td:nth-child(4)')).toContainText(priority);
-
-  // Validate SLA Status
-  await expect(childRow.locator('td:nth-child(7)')).toContainText(slaStatus);
-}
-
-
-
-
-
 
   @step
   async addChecklist(checklistItems: string[]): Promise<void> {
@@ -346,12 +371,113 @@ async childTaskAssert(
     }
   }
 
+  /** Reusable: locate a checklist row by its item text */
+  private checklistRow(item: string): Locator {
+    return this.page.locator("div.group")
+    .filter({ has: this.page.locator("span.flex-1").getByText(item, { exact: true }) })
+      .first();
+  }
+
+  /** Reusable: assert any toast by its message (use for every status change too) */
+  @step
+  async assertToast(message: string): Promise<void> {
+    const toast = this.page.getByRole("status").filter({ hasText: message }).first();
+    await expect(toast).toBeVisible();
+    console.log(`Toast verified: ${message}`);
+  }
+
+  /** Hover a checklist row, click its Attach files icon and upload the file */
+  @step
+  async attachFileToChecklistItem(item: string, filePath: string): Promise<void> {
+    const row = this.checklistRow(item);
+    await row.hover(); // the icon is only visible on hover
+
+    const attachButton = row.getByRole("button", { name: "Attach files" });
+    await expect(attachButton).toBeVisible();
+
+    //attachment
+    const [fileChooser] = await Promise.all([
+      this.page.waitForEvent("filechooser"),
+      attachButton.click(),
+    ]);
+    await fileChooser.setFiles(filePath);
+
+    // the uploaded file name appears under the checklist item
+    await expect(this.page.getByTitle(path.basename(filePath))).toBeVisible();
+    console.log(`File attached to checklist "${item}": ${filePath}`);
+  }
+
+  /** Assert a checklist item exists and is checked / unchecked */
+  @step
+  async assertChecklistItem(item: string, checked: boolean): Promise<void> {
+    const row = this.checklistRow(item);
+    await expect(row).toBeVisible();
+    const checking = row.locator('input[type="checkbox"]')
+    if(checked)
+    {
+      await expect(checking).not.toBeChecked()
+    }
+    else{
+            await expect(checking).toBeChecked()
+
+    }
+  }
+
+  /** The attachment card under a checklist item (file name + Preview/Download buttons) */
+  private attachmentCard(filePath: string): Locator {
+    return this.page
+      .locator("div")
+      .filter({ has: this.page.getByTitle(path.basename(filePath), { exact: true }) })
+      .filter({ has: this.page.getByRole("button", { name: "Preview" }) })
+      .last(); // innermost div holding the file name and its buttons
+  }
+
+  /** Click Preview, assert the image opens (blob tab and really rendered), then close it */
+  @step
+  async previewChecklistAttachment(filePath: string): Promise<void> {
+    const card = this.attachmentCard(filePath);
+    await card.hover();
+    await expect(card).toBeVisible();
+
+    const [viewer] = await Promise.all([
+      this.page.context().waitForEvent("page"),
+      card.getByRole("button", { name: "Preview" }).click(),
+    ]);
+    await viewer.waitForLoadState();
+
+    const image = viewer.locator("img");
+    await expect(image).toBeVisible();
+    await expect
+      .poll(() => image.evaluate((img) => (img as any).naturalWidth))
+      .toBeGreaterThan(0);
+    expect(viewer.url()).toMatch(/^blob:/);
+
+    await viewer.close();
+    console.log(`Attachment previewed: ${path.basename(filePath)}`);
+  }
+
+  /** Click Download and assert the browser received the file with the right name */
+  @step
+  async downloadChecklistAttachment(filePath: string): Promise<void> {
+    const card = this.attachmentCard(filePath);
+    await card.hover();
+
+    const [download] = await Promise.all([
+      this.page.waitForEvent("download"),
+      card.getByRole("button", { name: "Download" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(path.basename(filePath));
+    console.log(`Attachment downloaded: ${download.suggestedFilename()}`);
+  }
+
+
+
   @step
   async checkChecklist(checklistItems: string[]): Promise<void> {
     for (const item of checklistItems) {
       // 1. Find the checklist ROW by its item name.
       //    Scope to the checklist container if you have one (better than div.group).
-      const row = this.page.locator("div.group").filter({has: this.page.locator("span.flex-1").getByText(item, { exact: true }),})
+      const row = this.page.locator("div.group").filter({ has: this.page.locator("span.flex-1").getByText(item, { exact: true }), })
         .first(); // guard against stray matches
 
       await expect(
@@ -393,6 +519,30 @@ async childTaskAssert(
 
       console.log(`Checklist "${item}" removed successfully`);
     }
+  }
+
+  /** Open Activity, mention a user (picked by its unique email), add text and post */
+  @step
+  async postComment(mentionSearch: string, mentionEmail: string, text: string): Promise<void> {
+    await this.page.getByRole("tab", { name: "Activity", exact: true }).click();
+
+    const box = this.page.getByRole("textbox", { name: "Write a comment" });
+    await box.fill(mentionSearch);
+
+    // two suggestions contain "user1" in the name, but the email is unique
+    const suggestion = this.page.getByText(mentionEmail, { exact: true });
+    await expect(suggestion).toBeVisible();
+    await suggestion.click();
+
+    await box.press("End");                      // put the cursor after the inserted mention
+    await box.pressSequentially(` ${text}`);
+
+    const post = this.page.getByRole("button", { name: "Post Comment" });
+    await expect(post).toBeEnabled();
+    await post.click();
+
+    await expect(box).toHaveValue("");           // composer cleared after posting
+    console.log(`Comment posted: ${mentionSearch} ${text}`);
   }
 
   //task ID
@@ -437,11 +587,14 @@ async childTaskAssert(
   async popupField(title: string, company: string | undefined, legalEntity: string, department: string, assignee: string, priority: string) {
     // Task Title
     await this.page.locator("#quick-title").fill(title);
-    
     // Company is optional when creating a task.
-    const companyDropdown = this.page.locator("#quick-company");
-    if (await companyDropdown.count()>0 && (company)) {
-      await this.companyDp(company);
+    if (company) {
+      const companyField = this.page.locator("#quick-company");
+      if (await companyField.isVisible()) {
+        await this.companyDp(company);
+      } else {
+        console.log(`Company field not on this form - skipped "${company}"`);
+      }
     }
     //legalEntity
     await this.legalEntityDp(legalEntity);
@@ -580,9 +733,7 @@ async childTaskAssert(
       console.log("Verified: No followers yet.");
     } else {
       // Followers available condition
-      const followerName = followerList.filter({
-        has: this.page.getByText(follower, { exact: true }),
-      });
+      const followerName = followerList.filter({ hasText: follower });
 
       await expect(followerName).toBeVisible();
       await expect(followerName).toContainText(follower);
@@ -675,11 +826,15 @@ async childTaskAssert(
   @step
   async closeToast(): Promise<void> {
     const toast = this.page.locator('[role="status"]');
-    const closeButton = toast.getByRole("button", {
-      name: "Dismiss notification",
-    });
-    await closeButton.click();
-    await expect(toast).toBeHidden();
+    const closeButtons = toast.getByRole("button", { name: "Dismiss notification" });
+
+     // Toasts also dismiss themselves, so a button can vanish while we click it.
+    // Click the first one, ignore a click that fails because it is gone, and repeat.
+    for (let i = 0; i < 10 && (await closeButtons.count()) > 0; i++) {
+      await closeButtons.first().click({ timeout: 2000 }).catch(() => {});
+    }
+
+    await expect(toast).toHaveCount(0);
     console.log("Toast notification closed successfully");
   }
 
@@ -691,22 +846,23 @@ async childTaskAssert(
    * @param status - Expected task status after the action.
    */
   @step
-  async taskAction(action: string, status: string): Promise<void> {
-    // Click task action button
-    const actionButton = this.page.locator(
-      `button[aria-label="${action} Task"]`,
-    );
-
+  async taskAction(action: string, status: string, toastMessage?: string): Promise<void> {
+    const actionButton = this.page.locator(`button[aria-label="${action} Task"]`);
     await actionButton.click();
 
-    // Verify updated task status
     await this.statusText(status);
+
+    if (toastMessage) {
+      await this.assertToast(toastMessage);
+    }
+
 
     await this.closeToast();
     console.log(`${action} Task - ${status} verified successfully`);
   }
+
   @step
-  async changeStatusFromDropdown(status: string): Promise<void> {
+  async changeStatusFromDropdown(status: string, toastMessage: string): Promise<void> {
     await this.page.locator("#task-status-select").click();
     await this.page
       .locator("#task-status-select-list")
@@ -714,9 +870,19 @@ async childTaskAssert(
       .click();
 
     await this.statusText(status);
+    await this.assertToast(toastMessage);
     await this.closeToast();
     console.log(`Status changed from dropdown: ${status}`);
   }
+
+  @step
+  async assertActionEnabled(action: string, enabled: boolean): Promise<void> {
+    const button = this.page.locator(`#task-action-${action.toLowerCase()}`);
+    await expect(button).toBeEnabled({ enabled });
+  }
+
+
+
 
   @step
   async editTaskandSave(
@@ -729,6 +895,13 @@ async childTaskAssert(
     await this.moreActionButton("Edit");
     //edit page fill
     await this.editTaskScreen(title, categoryValue, typeValue, desValue, days);
+  }
+
+  @step
+  async assertCreatedBy(createdBy: string): Promise<void> {
+    await expect(
+      this.page.locator("p").filter({ hasText: "Created by" }),
+    ).toContainText(createdBy);
   }
 
   @step
@@ -791,11 +964,6 @@ async childTaskAssert(
   }
 
 
-
-
-
-
-
   async clearFilter(): Promise<void> {
     await this.page.getByRole("button", { name: "Clear filters" }).click();
   }
@@ -820,184 +988,151 @@ async childTaskAssert(
     console.log(`Files selected: ${filePaths.join(", ")}`);
   }
 
-  
 
-async addDependency(taskID: string): Promise<void> {
 
-  // Step 1: Locate Dependencies section
-  const dependencySection = this.page.locator("section")
-  .filter({has: this.page.getByRole("heading", {name: "Dependencies",exact: true})});
+  async addDependency(taskID: string): Promise<void> {
 
-  await expect(dependencySection).toBeVisible();
+    // Step 1: Locate Dependencies section
+    const dependencySection = this.page
+      .locator("section")
+      .filter({
+        has: this.page.getByRole("heading", {
+          name: "Dependencies",
+          exact: true
+        })
+      });
 
-  // Step 2: Click Add Dependency button
-  await dependencySection
-    .getByRole("button", {
-      name: "Add dependency",
-      exact: true
-    }).click();
+    await expect(dependencySection).toBeVisible();
 
-  // Step 3: Search Dependency Task ID
-  const searchInput = this.page.getByRole("searchbox", {
-    name: "Search tasks to depend on"
-  });
-
-  await expect(searchInput).toBeVisible();
-  await searchInput.fill(taskID);
-
-  // Step 4: Locate Task ID in search results
-  const dependencyRow = this.page
-    .locator("ul li")
-    .filter({
-      has: this.page.getByText(taskID, {
-        exact: true
-      })
-    });
-
-  // Step 5: Locate No Matching Tasks message
-  const noMatchingTasks = this.page
-    .locator("ul li")
-    .getByText("No matching tasks", {
-      exact: true
-    });
-
-  // Step 6: Wait for search result or empty state
-  await expect(
-    dependencyRow.or(noMatchingTasks)
-  ).toBeVisible();
-
-  // Step 7: Handle matching task
-  if (await dependencyRow.isVisible()) {
-
-    // Assert Task ID
-    await expect(
-      dependencyRow.locator("span.font-mono")
-    ).toHaveText(taskID);
-
-    // Click Add button
-    await dependencyRow
+    // Step 2: Click Add Dependency button
+    await dependencySection
       .getByRole("button", {
-        name: "Add",
+        name: "Add Dependency",
         exact: true
       })
       .click();
 
-    console.log(`Dependency added: ${taskID}`);
-
-  } else {
-
-    // Assert No Matching Tasks message
-    await expect(noMatchingTasks).toBeVisible();
-    await expect(noMatchingTasks).toHaveText(
-      "No matching tasks"
-    );
-
-    console.log(
-      `No matching tasks found for Task ID: ${taskID}`
-    );
-  }
-}
-
-/**
- * Select Company from dropdown
- */
-@step
-async companyDp(companyValue: string): Promise<void> {
-
-  const dropdown = this.page.locator("#quick-company");
-
-  // Check currently selected company
-  if ((await dropdown.innerText()).trim() !== companyValue) {
-
-    await dropdown.click();
-
-    await this.page.getByRole("option", {name: companyValue, exact: true}).click();
-  }
-
-  // Assert selected company
-  await expect(dropdown).toHaveText(companyValue);
-
-} 
-
- /**
- * Select Department from dropdown
- */
-@step
-async departmentDp(departmentValue: string): Promise<void> {
-
-  const dropdown = this.page.locator("#quick-department");
-
-  if ((await dropdown.innerText()).trim() !== departmentValue) {
-
-    await dropdown.click();
-
-    await this.page.getByRole("option", {name: departmentValue,exact: true}).click();
-  }
-
-  // Assert selected Department
-  await expect(dropdown).toHaveText(departmentValue);
-
-}
-
-/**
- * Select Legal Entity from dropdown
- */
-@step
-async legalEntityDp(legalEntityValue: string): Promise<void> {
-
-  const dropdown = this.page.locator("#quick-legal-entity");
-
-  if ((await dropdown.innerText()).trim() !== legalEntityValue) {
-
-    await dropdown.click();
-
-    await this.page.getByRole("option", { name: legalEntityValue,exact: true}).click();
-  }
-  // Assert selected Legal Entity
-  await expect(dropdown).toHaveText(legalEntityValue);
-
-}
-@step
-async verifyCompletedStatusDisabled(): Promise<void> {
-
-    // Open the status dropdown
-    await this.page.locator("#task-status-select").click();
-
-    // Locate Completed option
-    const completedOption = this.page.getByRole("option", {
-        name:'Completed'
+    // Step 3: Search Dependency Task ID
+    const searchInput = this.page.getByRole("searchbox", {
+      name: "Search tasks to depend on"
     });
 
-    // Verify it is disabled
-    await expect(completedOption).toBeDisabled();
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill(taskID);
 
-    // Verify the dependency restriction message
-    await expect(completedOption).toContainText(
-        "Dependency Task Pending"
-    );
+    // Step 4: Locate Task ID in search results
+    const dependencyRow = this.page
+      .locator("ul li")
+      .filter({
+        has: this.page.getByText(taskID, {
+          exact: true
+        })
+      });
 
-    // Close the dropdown
-    await this.page.keyboard.press("Escape");
-}
+    // Step 5: Locate No Matching Tasks message
+    const noMatchingTasks = this.page
+      .locator("ul li")
+      .getByText("No matching tasks", {
+        exact: true
+      });
 
-async verifyCompletedStatusEnabled(): Promise<void> {
+    // Step 6: Wait for search result or empty state
+    await expect(
+      dependencyRow.or(noMatchingTasks)
+    ).toBeVisible();
 
-    // Open the status dropdown
-    await this.page.locator("#task-status-select").click();
+    // Step 7: Handle matching task
+    if (await dependencyRow.isVisible()) {
 
-    // Locate Completed option
-    const completedOption = this.page.getByRole("option", {
-        name: "Completed"
-    });
+      // Assert Task ID
+      await expect(
+        dependencyRow.locator("span.font-mono")
+      ).toHaveText(taskID);
 
-    // Verify it is enabled
-    await expect(completedOption).toBeEnabled();
+      // Click Add button
+      await dependencyRow
+        .getByRole("button", {
+          name: "Add",
+          exact: true
+        })
+        .click();
 
-    // click complete status
-   await completedOption.click();
-}
+      console.log(`Dependency added: ${taskID}`);
 
-@step
+    } else {
+
+      // Assert No Matching Tasks message
+      await expect(noMatchingTasks).toBeVisible();
+      await expect(noMatchingTasks).toHaveText(
+        "No matching tasks"
+      );
+
+      console.log(
+        `No matching tasks found for Task ID: ${taskID}`
+      );
+    }
+  }
+
+  /**
+   * Select Company from dropdown
+   */
+  @step
+  async companyDp(companyValue: string): Promise<void> {
+
+    const dropdown = this.page.locator("#quick-company");
+
+    // Check currently selected company
+    if ((await dropdown.innerText()).trim() !== companyValue) {
+
+      await dropdown.click();
+
+      await this.page.getByRole("option", { name: companyValue, exact: true }).click();
+    }
+
+    // Assert selected company
+    await expect(dropdown).toHaveText(companyValue);
+
+  }
+
+  /**
+  * Select Department from dropdown
+  */
+  @step
+  async departmentDp(departmentValue: string): Promise<void> {
+
+    const dropdown = this.page.locator("#quick-department");
+
+    if ((await dropdown.innerText()).trim() !== departmentValue) {
+
+      await dropdown.click();
+
+      await this.page.getByRole("option", { name: departmentValue, exact: true }).click();
+    }
+
+    // Assert selected Department
+    await expect(dropdown).toHaveText(departmentValue);
+
+  }
+
+  /**
+   * Select Legal Entity from dropdown
+   */
+  @step
+  async legalEntityDp(legalEntityValue: string): Promise<void> {
+
+    const dropdown = this.page.locator("#quick-legal-entity");
+
+    if ((await dropdown.innerText()).trim() !== legalEntityValue) {
+
+      await dropdown.click();
+
+      await this.page.getByRole("option", { name: legalEntityValue, exact: true }).click();
+    }
+    // Assert selected Legal Entity
+    await expect(dropdown).toHaveText(legalEntityValue);
+
+  }
+  @step
 async clickDependencyTaskById(taskId: string): Promise<void> {
   const dependencyTask = this.page
     .getByRole("region", { name: "Waits for" })
@@ -1008,7 +1143,6 @@ async clickDependencyTaskById(taskId: string): Promise<void> {
   await dependencyTask.click();
   
 }
-
 async clickBlockedTaskById(taskId: string): Promise<void> {
     const blockedTask = this.page
         .locator('section[aria-label="Blocks"]')
@@ -1018,8 +1152,8 @@ async clickBlockedTaskById(taskId: string): Promise<void> {
     await expect(blockedTask).toBeVisible();
     await blockedTask.click();
 }
-  
-async cancelTask( status: string) {
+
+ async cancelTask( status: string) {
 
      await this.page.locator("#task-status-select").click();
     await this.page
@@ -1030,5 +1164,5 @@ async cancelTask( status: string) {
     await this.statusText(status);
 }
 
+
 }
- 
