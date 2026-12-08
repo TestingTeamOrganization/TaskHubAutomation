@@ -4,7 +4,7 @@ import { FilterTaskTC } from "testcases/task-tc/single-user-tc/FilterTask-Tc";
 
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(appUrls.loginURL);
+  await page.goto(appUrls.testing.loginUrl);
 });
 
 

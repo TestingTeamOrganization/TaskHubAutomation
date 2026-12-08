@@ -1,7 +1,13 @@
 import type { Page } from "@playwright/test";
 import { PageManagers } from "page-manager/Page-Managers";
 import lifecycle from "tests/fixture/test-data-management/tasks/TaskLifecycle.json";
-import credentials from "tests/fixture/test-data-management/login.json";
+//import credentials from "tests/fixture/test-data-management/login.json";
+import credentials from "tests/fixture/test-data-management/credentials";
+
+
+const creator = credentials.Lead_credentials;
+const assignee = credentials.Junior_credentials;
+const mentioned = credentials.Senior_credentials;
 
 export class TaskLifecycleTc {
     private readonly pm: PageManagers;
@@ -28,9 +34,9 @@ export class TaskLifecycleTc {
         await this.pm.login.loginPage(user.company, user.userName, user.password, false, false);
     }
 
-    /** Phase 1: User1 creates the task and validates the opened task page */
+    /** Phase 1: Lead creates the task and validates the opened task page */
     async user1CreatesTask(): Promise<void> {
-        await this.loginAs(credentials.userone_credentials);
+        await this.loginAs(creator);
 
         const t = lifecycle.createTask;
         const d = t.dateDetails[0];
@@ -55,7 +61,7 @@ export class TaskLifecycleTc {
         );
     }
 
-    /** Phase 2: User1 adds checklist item, attaches a file, then logs out */
+    /** Phase 2: Lead adds checklist item, attaches a file to it */
     async user1AddsChecklistAndAttachment(): Promise<void> {
         const { item, attachment } = lifecycle.checklist;
 
@@ -67,11 +73,11 @@ export class TaskLifecycleTc {
 
     }
 
-    /** Phase 3: User2 verifies checklist + attachment, then accepts the task */
+    /** Phase 3: Junior verifies checklist + attachment, then accepts the task */
     async user2VerifiesTask(): Promise<void> {
 
         await this.pm.login.logout();
-        await this.loginAs(credentials.usertwo_credentials);
+        await this.loginAs(assignee);
 
         await this.pm.navigate.tasks();
         await this.pm.task.searchBar(this.taskID);
@@ -136,7 +142,7 @@ export class TaskLifecycleTc {
 
     /** Phase 6: User1 verifies the task is Cancelled and the checklist is still ticked */
     async user1VerifiesCancelled(): Promise<void> {
-        await this.loginAs(credentials.userone_credentials);
+        await this.loginAs(creator);
 
         await this.pm.navigate.tasks();
         await this.pm.task.searchBar(this.taskID);
@@ -155,10 +161,10 @@ export class TaskLifecycleTc {
 
     /** Phase 7: user "user1" logs in, opens the mention notification by task ID and checks the message */
     async userThreeChecksNotification(): Promise<void> {
-        const user3 = credentials.userthree_credentials;
 
-        await this.pm.login.logout();                       // Ascent User1 logs out
-        await this.loginAs(credentials.userthree_credentials);
+
+        await this.pm.login.logout();  //Lead logs out                     // Ascent User1 logs out
+        await this.loginAs(mentioned);
 
         await this.pm.navigate.openNotification(this.taskID, lifecycle.comment.text);
         await this.pm.task.assertTaskID(this.taskID);       // the click opens the right task

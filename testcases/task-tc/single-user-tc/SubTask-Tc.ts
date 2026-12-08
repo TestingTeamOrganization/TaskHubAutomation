@@ -2,7 +2,7 @@
 import { Page } from "@playwright/test";
 import { PageManagers } from "page-manager/Page-Managers";
 
-import credentials from "tests/fixture/test-data-management/login.json";
+import credentials from "tests/fixture/test-data-management/credentials";
 import subTask from "tests/fixture/test-data-management/tasks/SubTask.json";
 
 import {

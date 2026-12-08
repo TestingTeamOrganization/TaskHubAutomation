@@ -1,10 +1,10 @@
 {
   "createTask": {
     "title": "Task lifecycle validation",
-    "company": "Test Company",
-    "legalEntity": "Ascent e Digit Solutions Private Limited",
+    "company": "",
+    "legalEntity": "Ascent E Digit Solution Private Limited",
     "department": "IT",
-    "assignee": "Ascent User2",
+    "assignee": "Naveena",
     "priority": "High",
     "dueDate": true,
     "dateDetails": [
@@ -15,18 +15,18 @@
       "category": "General",
       "type": "Developing",
       "description": "Testing",
-      "tags": "test"
+      "tags": "Testing"
     },
     "assignment": {
       "assignmentType": "Individual",
-      "assignTo": "Ascent User2"
+      "assignTo": "Naveena"
     }
   },
   "expected": {
-    "createdBy": "Ascent User1",
+    "createdBy": "Saranraj",
     
     "status": "Open",
-    "follower": "Ascent User1"
+    "follower": "Saranraj"
   },
   "checklist": {
   "item": "Regression testing",
@@ -49,8 +49,8 @@
   "toast": "Task status changed to Cancelled."
 },
 "comment": {
-  "mentionSearch": "@user1",
-  "mentionEmail": "saran.aedindia@gmail.com",
+  "mentionSearch": "@Senior",
+  "mentionEmail": "madhavanpta.ascent@gmail.com",
   "text": "Done"
 }
 

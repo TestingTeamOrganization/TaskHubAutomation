@@ -44,12 +44,17 @@ export class LoginPage {
 
     await this.page.waitForLoadState("networkidle");
 
-    const dashboard = this.page.getByRole("heading", { name: "Dashboard", exact: true, });
+    const dashboard = this.page.getByRole("heading", {
+      name: "Dashboard",
+      exact: true,
+    });
 
-    const groupDashboard = this.page.getByRole("heading", { name: "Group Dashboard", exact: true, });
-
+    const groupDashboard = this.page.getByRole("heading", {
+      name: "Group Dashboard",
+      exact: true,
+    });
     try {
-      await dashboard.waitFor({ state: "visible", timeout: 1000 });
+      await dashboard.waitFor({ state: "visible", timeout: 2000 });
       await dashboard.hover();
       console.log("Dashboard is present and hovered");
     } catch {

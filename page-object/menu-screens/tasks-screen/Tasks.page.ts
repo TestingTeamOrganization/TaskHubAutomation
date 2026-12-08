@@ -29,9 +29,9 @@ export class Tasks extends EditTask {
   @step
   async createTask(
     title: string,
-    company: string,
-    legalEntity: string,
-    department: string,
+    company:string | undefined,
+    legalEntity:string,
+    department:string,
     assignee: string,
     priority: string,
     moreOptions: boolean = false,
@@ -584,11 +584,18 @@ export class Tasks extends EditTask {
   }
 
   @step
-  async popupField(title: string, company: string, legalEntity: string, department: string, assignee: string, priority: string) {
+  async popupField(title: string, company: string | undefined, legalEntity: string, department: string, assignee: string, priority: string) {
     // Task Title
     await this.page.locator("#quick-title").fill(title);
-    //company
-    await this.companyDp(company);
+    // Company is optional when creating a task.
+    if (company) {
+      const companyField = this.page.locator("#quick-company");
+      if (await companyField.isVisible()) {
+        await this.companyDp(company);
+      } else {
+        console.log(`Company field not on this form - skipped "${company}"`);
+      }
+    }
     //legalEntity
     await this.legalEntityDp(legalEntity);
     //department
