@@ -78,9 +78,9 @@ for (const { action, status, data } of taskActions) {
       acceptSingle.createTask.legalEntity,
       acceptSingle.createTask.department,
       acceptSingle.createTask.assignee,
-      acceptSingle.createTask.priority,
       acceptSingle.createTask.moreOption,
       acceptSingle.createTask.dueDate,
+      acceptSingle.createTask.priority,
     );
   }
 

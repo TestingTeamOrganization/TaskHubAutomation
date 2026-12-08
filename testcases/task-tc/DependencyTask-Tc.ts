@@ -45,10 +45,12 @@ for (const { action, status } of taskActions) {
 //navigate to dependency task
 await this.completeDependencyTask(taskID);
 
+//cancell the dependency task
+await this.cancelDependencyTask();
+
 //navigate to blocked task
 await this.pm.task.clickBlockedTaskById(taskID2);
 
-//
 
 //verify if the complete status enabled
 await this.pm.task.verifyCompletedStatusEnabled();
@@ -140,5 +142,16 @@ await this.pm.task.verifyCompletedStatusEnabled();
     await this.pm.task.clickBlockedTaskById(taskID);
 
     await this.pm.task.taskAction(action, status);
+}
 
-}}
+async cancelDependencyTask(): Promise<void>
+{
+  await this.pm.task.cancelTask(
+    task.cancelTask.status
+);
+}
+ 
+
+
+
+}

@@ -22,6 +22,10 @@
         "priority": "Low",
         "dueDate": false,
         "moreOption": false
+    },
+    "cancelTask":{
+        "action":"In Progress",
+        "status": "Cancelled"
     }
 
 }

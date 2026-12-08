@@ -993,8 +993,8 @@ async verifyCompletedStatusEnabled(): Promise<void> {
     // Verify it is enabled
     await expect(completedOption).toBeEnabled();
 
-    //click complete status
-   // await completedOption.click();
+    // click complete status
+   await completedOption.click();
 }
 
 @step
@@ -1018,5 +1018,17 @@ async clickBlockedTaskById(taskId: string): Promise<void> {
     await expect(blockedTask).toBeVisible();
     await blockedTask.click();
 }
+  
+async cancelTask( status: string) {
+
+     await this.page.locator("#task-status-select").click();
+    await this.page
+      .locator("#task-status-select-list")
+      .getByRole("option", { name: status, exact: true })
+      .click();
+
+    await this.statusText(status);
+}
+
 }
  
