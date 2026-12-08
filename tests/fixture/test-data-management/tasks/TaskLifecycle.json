@@ -1,0 +1,57 @@
+{
+  "createTask": {
+    "title": "Task lifecycle validation",
+    "company": "",
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "department": "IT",
+    "assignee": "Naveena",
+    "priority": "High",
+    "dueDate": true,
+    "dateDetails": [
+    { "date": "today", "hour": "11", "minute": "30", "period": "PM" }
+    ],
+    "moreOption": true,
+    "basicInformation": {
+      "category": "General",
+      "type": "Developing",
+      "description": "Testing",
+      "tags": "Testing"
+    },
+    "assignment": {
+      "assignmentType": "Individual",
+      "assignTo": "Naveena"
+    }
+  },
+  "expected": {
+    "createdBy": "Saranraj",
+    
+    "status": "Open",
+    "follower": "Saranraj"
+  },
+  "checklist": {
+  "item": "Regression testing",
+  "attachment": "tests/fixture/files/40 AI Terms.jpeg"
+},
+"toasts": {
+  "checklistAdded": "Checklist item added successfully.",
+  "fileAdded": "File added successfully.",
+  "fileDownloaded": "File downloaded successfully."
+},
+
+"statusFlow": [
+  { "action": "Accept", "status": "Accepted",    "toast": "Task accepted successfully.",       "report": true  },
+  { "action": "Start",  "status": "In Progress", "toast": "Task started successfully.",        "report": true  },
+  { "action": "Pause",  "status": "On Hold",     "toast": "Task status changed to On Hold.",   "report": true  },
+  { "action": "Resume", "status": "In Progress", "toast": "Task started successfully.",        "report": false }
+],
+"cancel": {
+  "status": "Cancelled",
+  "toast": "Task status changed to Cancelled."
+},
+"comment": {
+  "mentionSearch": "@Senior",
+  "mentionEmail": "madhavanpta.ascent@gmail.com",
+  "text": "Done"
+}
+
+}

@@ -20,6 +20,7 @@ function login(prefix: string) {
 const credentials = {
   super_admin_credentials: login('SUPER_ADMIN'),
   Lead_credentials: login('LEAD'),
+  Senior_credentials: login('SENIOR'),
   Junior_credentials: login('JUNIOR'),
 };
 

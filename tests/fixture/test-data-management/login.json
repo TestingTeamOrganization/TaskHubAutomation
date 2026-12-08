@@ -1,0 +1,23 @@
+{
+    "super_admin_credentials":{
+        "company":"TEST",
+        "userName":"superadmin",
+        "password":"Pass@135"
+    },
+    "userone_credentials":{
+        "company":"TEST",
+        "userName":"ascent_user1",
+        "password":"Pass@135"
+    },
+    "usertwo_credentials":{
+        "company":"TEST",
+        "userName":"ascent_user2",
+        "password":"Pass@135"
+    },
+    "userthree_credentials":{
+        "company":"TEST",
+        "userName":"user1",
+        "password":"Pass@135"
+    }
+
+}

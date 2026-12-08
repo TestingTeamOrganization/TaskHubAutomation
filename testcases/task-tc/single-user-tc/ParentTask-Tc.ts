@@ -56,7 +56,7 @@ export class ParentTaskTC {
    */
   async loginUser1(): Promise<void> {
 
-    const user1 = credentials.userone_credentials;
+    const user1 = credentials.Lead_credentials;
 
     await this.pm.login.loginPage(
       user1.company,
@@ -70,9 +70,9 @@ export class ParentTaskTC {
   /**
    * Create Parent Task with Due Date and More Options
    */
-  async createTask(): Promise<void> {
+  async createTask(task: typeof parentTs.createTask = parentTs.createTask,): Promise<void> {
 
-    const task = parentTs.createTask;
+    //const task = parentTs.createTask;
 
     // Due Date Details
     const dateDetails = task.dueDate
@@ -167,7 +167,9 @@ export class ParentTaskTC {
       dateDetails?.hour,
       dateDetails?.minute,
       dateDetails?.period as "AM" | "PM" | undefined,
-      "#quick-due"
+      "#quick-due",
+      
+
     );
 
     console.log("Parent Task Created Successfully");

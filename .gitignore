@@ -11,6 +11,7 @@ node_modules/
 codegen/
 # Environment (local values / written by Jenkins); .env.example is committed
 .env
+codgen
 
 # Allure
 allure-results/
