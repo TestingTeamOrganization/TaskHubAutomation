@@ -1,25 +1,25 @@
 {
     "createDependencyTask": {
         "title": "DepedencyTask007",
-        "company": "Test Company",
-        "legalEntity": "Ascent e Digit Solutions Private Limited",
-        "department":"Accounts",
-        "assignee": "User1",
+        "company": "",
+        "legalEntity": "Ascent E Digit Solution Private Limited",
+        "department":"IT",
+        "assignee": "Naveena",
         "priority": "Low",
         "dueDate": false,
         "moreOption": false
     },
         "assertDependencyTask": {
-        "createdBy": "Ascent User1",
+        "createdBy": "Saranraj",
         "status": "Open",
-        "followers": "Ascent User1"
+        "followers": "Saranraj"
     },
     "createTask": {
         "title": "Task007",
         "company":"",
-        "legalEntity": "Ascent e Digit Solutions Private Limited",
-        "department":"Accounts",
-        "assignee": "User1",
+        "legalEntity": "Ascent E Digit Solution Private Limited",
+        "department":"IT",
+        "assignee": "Naveena",
         "priority": "Low",
         "dueDate": false,
         "moreOption": false
