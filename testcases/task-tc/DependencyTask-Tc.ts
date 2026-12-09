@@ -1,59 +1,59 @@
-import { PageManagers } from "page-manager/Page-Managers"; 
+import { PageManagers } from "page-manager/Page-Managers";
 import credentials from "tests/fixture/test-data-management/credentials";
 import task from "tests/fixture/test-data-management/tasks/DependencyTask.json";
-import { Page,expect } from "@playwright/test";
+import { Page, expect } from "@playwright/test";
 
-export class DependencyTaskTc{
-     private pm: PageManagers;
+export class DependencyTaskTc {
+  private pm: PageManagers;
   private page: Page;
 
   constructor(page: Page) {
-    this.page =page;
+    this.page = page;
     this.pm = new PageManagers(page);
   }
 
-  async dependencyTaskFlow(): Promise<void>{
+  async dependencyTaskFlow(): Promise<void> {
 
-   //Login as ascent_user1 and create dependency task
-   const taskID = await this.createTaskAndGetID();
-   
-   //logout of ascent_user1
-   await this.logoutAndLoginUser1();
+    //Login as ascent_user1 and create dependency task
+    const taskID = await this.createTaskAndGetID();
 
-   //create task
-   const taskID2= await this.createTaskAndGetID2();
+    //logout of ascent_user1
+    await this.logoutAndLoginUser1();
 
-   //add dependency task
-   await this.pm.task.addDependency(taskID)
-   
-   //update status
+    //create task
+    const taskID2 = await this.createTaskAndGetID2();
 
-   const taskActions = [
-  { action: "Accept", status: "Accepted"},
-  { action: "Start", status: "In Progress" }
-];
+    //add dependency task
+    await this.pm.task.addDependency(taskID)
 
-for (const { action, status } of taskActions) {
+    //update status
 
-  // Perform task action
-  await this.pm.task.taskAction(action, status,);
-}
- 
-//verify the complete status is disabled
-  await this.pm.task.verifyCompletStatusDisabledDepen();
+    const taskActions = [
+      { action: "Accept", status: "Accepted" },
+      { action: "Start", status: "In Progress" }
+    ];
 
-//navigate to dependency task
-await this.completeDependencyTask(taskID);
+    for (const { action, status } of taskActions) {
 
-//cancell the dependency task
-await this.cancelDependencyTask();
+      // Perform task action
+      await this.pm.task.taskAction(action, status,);
+    }
 
-//navigate to blocked task
-await this.pm.task.clickBlockedTaskById(taskID2);
+    //verify the complete status is disabled
+    await this.pm.task.verifyCompletStatusDisabledDepen();
+
+    //navigate to dependency task
+    await this.completeDependencyTask(taskID);
+
+    //cancell the dependency task
+    await this.cancelDependencyTask();
+
+    //navigate to blocked task
+    await this.pm.task.clickBlockedTaskById(taskID2);
 
 
-//verify if the complete status enabled
-await this.pm.task.verifyCompletedStatusEnabled();
+    //verify if the complete status enabled
+    await this.pm.task.verifyCompletedStatusEnabled();
 
   }
 
@@ -77,7 +77,7 @@ await this.pm.task.verifyCompletedStatusEnabled();
       task.createDependencyTask.priority,
       task.createDependencyTask.moreOption,
       task.createDependencyTask.dueDate
-      
+
     );
 
     //taskID
@@ -87,7 +87,7 @@ await this.pm.task.verifyCompletedStatusEnabled();
     return taskID;
   }
 
- async createTaskAndGetID2(): Promise<string> {
+  async createTaskAndGetID2(): Promise<string> {
     await this.pm.task.createTask(
       task.createTask.title,
       task.createTask.company,
@@ -105,7 +105,7 @@ await this.pm.task.verifyCompletedStatusEnabled();
 
     return taskID2;
   }
-   async logoutAndLoginUser1(): Promise<void> {
+  async logoutAndLoginUser1(): Promise<void> {
     await this.pm.login.logout();
 
     const user2 = credentials.Junior_credentials;
@@ -121,37 +121,34 @@ await this.pm.task.verifyCompletedStatusEnabled();
 
   async completeDependencyTask(taskID: string): Promise<void> {
 
-  // Open the dependency task using the fetched ID
-  await this.pm.task.clickDependencyTaskById(taskID);
+    // Open the dependency task using the fetched ID
+    await this.pm.task.clickDependencyTaskById(taskID);
 
-  const taskActions = [
-    { action: "Accept", status: "Accepted" },
-    { action: "Start", status: "In Progress" },
-    // { action: "Complete", status: "Completed" },
+    const taskActions = [
+      { action: "Accept", status: "Accepted" },
+      { action: "Start", status: "In Progress" },
+      // { action: "Complete", status: "Completed" },
 
-  ];
+    ];
 
-  for (const { action, status } of taskActions) {
-    await this.pm.task.taskAction(action, status);
+    for (const { action, status } of taskActions) {
+      await this.pm.task.taskAction(action, status);
+    }
+
   }
 
-}
+  async completeBlockedTask(taskID: string, action: string, status: string): Promise<void> {
 
- async completeBlockedTask(taskID: string,action : string,status: string): Promise<void> {
-
-  // Open the dependency task using the fetched ID
+    // Open the dependency task using the fetched ID
     await this.pm.task.clickBlockedTaskById(taskID);
 
     await this.pm.task.taskAction(action, status);
-}
+  }
 
-async cancelDependencyTask(): Promise<void>
-{
-  await this.pm.task.cancelTask(
-    task.cancelTask.status
-);
+  async cancelDependencyTask(): Promise<void> {
+    await this.pm.task.cancelTask(
+      task.cancelTask.status
+    );
 
-}
-
-
+  }
 }
