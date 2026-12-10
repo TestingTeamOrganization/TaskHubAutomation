@@ -12,7 +12,6 @@ codegen/
 # Environment (local values / written by Jenkins); .env.example is committed
 .env
 codgen
-
 # Allure
 allure-results/
 allure-report/

@@ -12,6 +12,10 @@ export class NavigatePages {
   async tasks(): Promise<void> {
     await this.page.locator('[data-tour="tasks-menu"]').click();
   }
+ @step
+   async MyWork(): Promise<void> {
+    await this.page.locator('a[data-tour="my-work-menu"]').click();
+   }
 
   @step
   async reports(): Promise<void> {

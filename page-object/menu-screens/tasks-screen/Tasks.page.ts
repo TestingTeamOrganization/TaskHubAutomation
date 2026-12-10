@@ -1151,4 +1151,78 @@ export class Tasks extends EditTask {
     await expect(dropdown).toHaveText(legalEntityValue);
 
   }
+  async verifyCompletedStatusEnabled(): Promise<void> {
+
+    // Open the status dropdown
+    await this.page.locator("#task-status-select").click();
+
+    // Locate Completed option
+    const completedOption = this.page.getByRole("option", {
+        name: "Completed"
+    });
+
+    // Verify it is enabled
+    await expect(completedOption).toBeEnabled();
+
+    // click complete status
+   await completedOption.click();
+}
+
+  @step
+async verifyCompletStatusDisabledDepen(): Promise<void> {
+
+    // Open the status dropdown
+    await this.page.locator("#task-status-select").click();
+
+    // Locate Completed option
+    const completedOption = this.page.getByRole("option", {
+        name:'Completed'
+    });
+
+    // Verify it is disabled
+    await expect(completedOption).toBeDisabled();
+
+    // Verify the dependency restriction message
+    await expect(completedOption).toContainText(
+        "Dependency Task Pending"
+    );
+
+    // Close the dropdown
+    await this.page.keyboard.press("Escape");
+}
+  @step
+async clickDependencyTaskById(taskId: string): Promise<void> {
+  const dependencyTask = this.page
+    .getByRole("region", { name: "Waits for" })
+    .getByRole("link")
+    .filter({ hasText: taskId });
+
+  await expect(dependencyTask).toBeVisible();
+  await dependencyTask.click();
+  
+}
+async clickBlockedTaskById(taskId: string): Promise<void> {
+    const blockedTask = this.page
+        .locator('section[aria-label="Blocks"]')
+        .getByRole("link")
+        .filter({ hasText: taskId });
+
+    await expect(blockedTask).toBeVisible();
+    await blockedTask.click();
+}
+
+ async cancelTask( status: string) {
+
+     await this.page.locator("#task-status-select").click();
+    await this.page
+      .locator("#task-status-select-list")
+      .getByRole("option", { name: status, exact: true })
+      .click();
+
+    await this.statusText(status);
+}
+
+
+
+
 }
