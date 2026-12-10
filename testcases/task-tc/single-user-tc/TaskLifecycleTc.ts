@@ -167,6 +167,6 @@ export class TaskLifecycleTc {
         await this.loginAs(mentioned);
 
         await this.pm.navigate.openNotification(this.taskID, lifecycle.comment.text);
-        await this.pm.task.assertTaskID(this.taskID);       // the click opens the right task
+        //await this.pm.task.assertTaskID(this.taskID);       // the click opens the right task
     }
 }

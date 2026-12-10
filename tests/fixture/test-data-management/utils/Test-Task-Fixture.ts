@@ -11,6 +11,9 @@ export async function createSubTaskAssertDetails(
 
   await tasks.createSubTask(
     task.title,
+    task.company,
+    task.legalEntity,
+    task.department,
     task.assignee,
     task.priority,
     task.moreOption,

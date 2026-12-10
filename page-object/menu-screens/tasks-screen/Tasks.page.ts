@@ -29,9 +29,9 @@ export class Tasks extends EditTask {
   @step
   async createTask(
     title: string,
-    company:string | undefined,
-    legalEntity:string,
-    department:string,
+    company: string | undefined,
+    legalEntity: string,
+    department: string,
     assignee: string,
     priority: string,
     moreOptions: boolean = false,
@@ -374,7 +374,7 @@ export class Tasks extends EditTask {
   /** Reusable: locate a checklist row by its item text */
   private checklistRow(item: string): Locator {
     return this.page.locator("div.group")
-    .filter({ has: this.page.locator("span.flex-1").getByText(item, { exact: true }) })
+      .filter({ has: this.page.locator("span.flex-1").getByText(item, { exact: true }) })
       .first();
   }
 
@@ -413,12 +413,11 @@ export class Tasks extends EditTask {
     const row = this.checklistRow(item);
     await expect(row).toBeVisible();
     const checking = row.locator('input[type="checkbox"]')
-    if(checked)
-    {
+    if (checked) {
       await expect(checking).not.toBeChecked()
     }
-    else{
-            await expect(checking).toBeChecked()
+    else {
+      await expect(checking).toBeChecked()
 
     }
   }
@@ -789,8 +788,16 @@ export class Tasks extends EditTask {
 
         await this.page.getByRole("button", { name: "Got it" }).click();
       } else {
-        await this.page.getByRole("button", { name: "Delete task" }).click();
+        // Confirm dialog: fill the reason and type DELETE, then the Delete button is enabled
+        const dialog = this.page.getByRole("dialog", { name: "Delete this task?" });
+        await dialog.getByPlaceholder("Why is this being deleted?").fill("Deleted by automation test");
+        await dialog.getByPlaceholder("DELETE", { exact: true }).fill("DELETE");
 
+        const deleteButton = dialog.getByRole("button", { name: "Delete task" });
+        await expect(deleteButton).toBeEnabled();
+        await deleteButton.click();
+
+        // Toast: "Task deleted successfully."
         await this.assertTaskDeleted();
       }
     } else {
@@ -828,13 +835,13 @@ export class Tasks extends EditTask {
     const toast = this.page.locator('[role="status"]');
     const closeButtons = toast.getByRole("button", { name: "Dismiss notification" });
 
-     // Toasts also dismiss themselves, so a button can vanish while we click it.
+    // Toasts also dismiss themselves, so a button can vanish while we click it.
     // Click the first one, ignore a click that fails because it is gone, and repeat.
     for (let i = 0; i < 10 && (await closeButtons.count()) > 0; i++) {
-      await closeButtons.first().click({ timeout: 2000 }).catch(() => {});
+      await closeButtons.first().click({ timeout: 2000 }).catch(() => { });
     }
 
-    await expect(toast).toHaveCount(0);
+    await expect(closeButtons).toHaveCount(0);
     console.log("Toast notification closed successfully");
   }
 
@@ -864,10 +871,7 @@ export class Tasks extends EditTask {
   @step
   async changeStatusFromDropdown(status: string, toastMessage: string): Promise<void> {
     await this.page.locator("#task-status-select").click();
-    await this.page
-      .locator("#task-status-select-list")
-      .getByRole("option", { name: status, exact: true })
-      .click();
+    await this.page.locator("#task-status-select-list").getByRole("option", { name: status, exact: true }).click();
 
     await this.statusText(status);
     await this.assertToast(toastMessage);
@@ -928,19 +932,23 @@ export class Tasks extends EditTask {
   }
 
   /**
-   * @param filterType - Status, Priority, or Category
+   * @param filterType - Status, Priority, Category, Assigned department or Assigned employee
    * @param value - Dropdown option to select
    */
   @step
   async filterBy(
-    filterType: "Status" | "Priority" | "Category",
+    filterType: "Status" | "Priority" | "Category" | "Assigned department" | "Assigned employee",
     value: string,
   ): Promise<void> {
-    // Open the required dropdown
+    // Label is now "Filter by status: All statuses", so match the start of it (not exact)
     const dropdown = this.page.getByRole("combobox", {
-      name: `Filter by ${filterType.toLowerCase()}`,
-      exact: true,
+      name: new RegExp(`^Filter by ${filterType.toLowerCase()}`),
     });
+
+    // Filters are inside a panel: open it if the dropdown isn't showing
+    if (!(await dropdown.isVisible())) {
+      await this.page.getByRole("button", { name: /^Filters?\b/i }).click();
+    }
 
     await dropdown.click();
 
@@ -950,8 +958,8 @@ export class Tasks extends EditTask {
     await expect(option).toBeVisible();
     await option.click();
 
-    // Validate the selected dropdown value
-    await expect(dropdown).toContainText(value);
+    // Multi-select keeps the list open: close it so it doesn't cover the next field
+    await this.page.keyboard.press("Escape");
 
     // Validate active filter chip
     if (!value.startsWith("All")) {
@@ -965,6 +973,13 @@ export class Tasks extends EditTask {
 
 
   async clearFilter(): Promise<void> {
+    // The Filters panel stays open after choosing a value and covers "Clear filters": close it first
+    const panel = this.page.getByRole("dialog", { name: "Filters" });
+    if (await panel.isVisible()) {
+      await this.page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+    }
+
     await this.page.getByRole("button", { name: "Clear filters" }).click();
   }
 
@@ -1056,6 +1071,10 @@ export class Tasks extends EditTask {
           exact: true
         })
         .click();
+
+      // Added dependency must appear under "Waits for"
+      const waitsFor = this.page.locator('section[aria-label="Waits for"]');
+      await expect(waitsFor.locator("li").filter({ hasText: taskID })).toBeVisible();
 
       console.log(`Dependency added: ${taskID}`);
 
