@@ -89,7 +89,7 @@ async taskTabFilter(): Promise<void> {
    * Login User
    */
   async loginUser1(): Promise<void> {
-    const user1 = credentials.userone_credentials;
+    const user1 = credentials.Lead_credentials;
 
     await this.pm.login.loginPage(
       user1.company,

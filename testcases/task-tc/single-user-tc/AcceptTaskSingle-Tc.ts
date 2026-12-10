@@ -1,4 +1,4 @@
-import { Page } from "@playwright/test";
+import { Page,expect } from "@playwright/test";
 import { PageManagers } from "page-manager/Page-Managers";
 import credentials from "tests/fixture/test-data-management/credentials";
 import acceptSingle from "tests/fixture/test-data-management/tasks/AcceptTaskSingle.json";
@@ -27,30 +27,30 @@ export class AcceptTaskSingleTc {
     const taskID = await this.pm.task.getTaskID();
     console.log("Created Task ID -", taskID);
 
+        // Status flow from JSON: button or dropdown -> assert status + toast -> check Task Report
+    const { title, assignee, priority } = acceptSingle.createTask;
+
+    for (const step of acceptSingle.statusFlow) {
+      if (step.via === "button") {
+        await this.pm.task.taskAction(step.action, step.status, step.toast);
+      } else {
+        await this.pm.task.changeStatusFromDropdown(step.status, step.toast);
+      }
+
+      // Task Report row must show the new status; clicking the row reopens the task
+      await this.pm.navigate.taskReports();
+      await this.pm.taskReports.selectReportTask(taskID, { title, status: step.status, assignee, priority });
+    }
     
-     //Task Actions 
-  const taskActions = [
-  { action: "Accept", status: "Accepted", data: acceptSingle.acceptTask },
-  { action: "Start", status: "In Progress", data: acceptSingle.acceptTask },
-  { action: "Pause", status: "On Hold", data: acceptSingle.pauseTask },
-  { action: "Resume", status: "In Progress", data: acceptSingle.resumeTask },
-  { action: "Complete", status: "Completed", data: acceptSingle.completedTask },
-  // { action: "Close", status: "Closed", data: acceptSingle.closedTask },
-  // { action: "Reopen", status: "Draft", data: acceptSingle.reopenTask },
-];
 
-for (const { action, status, data } of taskActions) {
+    // Delete the task (fills reason + DELETE, asserts toast)
+    await this.pm.task.moreActionButton("Delete");
 
-  // Click action, verify status and close toast
-  await this.pm.task.taskAction(action, status);
-  // Navigate to Task Reports
-  await this.pm.navigate.taskReports();
-  // Validate task report and reopen task
-  await this.pm.taskReports.selectReportTask(taskID, data);
-
-}
-//delete
-  await this.pm.task.moreActionButton("Delete");
+    // Search the deleted Task ID: it must not be in the list any more
+    await this.pm.navigate.tasks();
+    await this.pm.task.searchBar(taskID);
+    await expect(this.page.locator("tbody tr").filter({ hasText: taskID })).toHaveCount(0);
+    console.log(`Deleted task ${taskID} is not in the list`);
   }
 
   /**

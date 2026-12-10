@@ -14,50 +14,33 @@
         "status": "Open",
         "followers": "Saranraj"
     },
-    "acceptTask": {
-    "title": "Accept Task, Resume, and Hold",
-    "status": "Accepted",
-    "assignee": "Saranraj",
-    "priority": "Low"
-  },
-  "startTask":{
-
-      "title": "Accept Task, Resume, and Hold",
-    "status": "In Progress",
-    "assignee": "Saranraj",
-    "priority": "Low"
-  },
-  "pauseTask":{
     
-      "title": "Accept Task, Resume, and Hold",
-    "status": "On Hold",
-    "assignee": "Saranraj",
-    "priority": "Low"
-
-  },
-  "resumeTask":{
-    "title": "Accept Task, Resume, and Hold",
-    "status": "In Progress",
-    "assignee": "Saranraj",
-    "priority": "Low"
-  },
-  "completedTask":{
-    "title": "Accept Task, Resume, and Hold",
-    "status": "Completed",
-    "assignee": "Saranraj",
-    "priority": "Low"
-  },
-  "closedTask":{
-     "title": "Accept Task, Resume, and Hold",
-    "status": "Closed",
-    "assignee": "Saranraj",
-    "priority": "Low"
-  },
-  "reopenTask":{
-    "title": "Accept Task, Resume, and Hold",
-    "status": "Draft",
-    "assignee": "Saranraj",
-    "priority": "Low"
+    "statusFlow": [
+    { "via": "dropdown", "action": "",         "status": "Assigned",       "toast": "Task status changed to Assigned." },
+    { "via": "button",   "action": "Accept",   "status": "Accepted",       "toast": "Task accepted successfully." },
+    { "via": "button",   "action": "Start",    "status": "In Progress",    "toast": "Task started successfully." },
+    { "via": "button",   "action": "Pause",    "status": "On Hold",        "toast": "Task status changed to On Hold." },
+    { "via": "dropdown", "action": "",         "status": "Blocked",        "toast": "Task status changed to Blocked." },
+    { "via": "dropdown", "action": "",         "status": "Pending Review", "toast": "Task status changed to Pending Review." },
+    { "via": "button",   "action": "Complete", "status": "Completed",      "toast": "Task completed successfully." },
+    { "via": "button",   "action": "Close",    "status": "Closed",         "toast": "Task closed successfully." }
+  ],
+   "multiUser": {
+    "assignee": "Naveena",
+    "createdBy": "Saranraj",
+    "follower": "Saranraj",
+    "initialStatus": "Open",
+    "closeAction": "Close",
+    "assignedNotification": "was assigned to you",
+       "creatorChecks": {
+      "Assigned": "status changed to Assigned",
+      "Accepted": "status changed to Accepted",
+      "In Progress": "status changed to In Progress",
+      "On Hold": "status changed to On Hold",
+      "Blocked": "status changed to Blocked",
+      "Pending Review": "status changed to Pending Review",
+      "Completed": "Please verify the work and close the task"
+    }
   }
 
 }
