@@ -30,7 +30,7 @@
   },
   "checklist": {
   "item": "Regression testing",
-  "attachment": "tests/fixture/files/40 AI Terms.jpeg"
+  "filePath": "tests/fixture/files/40 AI Terms.jpeg"
 },
 "toasts": {
   "checklistAdded": "Checklist item added successfully.",

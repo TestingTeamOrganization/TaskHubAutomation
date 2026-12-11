@@ -3,16 +3,16 @@ import { appUrls } from 'playwright.config';
 import { DependencyTaskTc } from 'testcases/task-tc/DependencyTask-Tc';
 
 test.beforeEach(async ({ page }) => {
-    await page.goto(appUrls.loginURL);
+    await page.goto(appUrls.testing.loginUrl);
 });
 
-test(
-    `create dependency task to user1 and logout and login with user1 and create
-     another task and add depency to that task`,
-
+test.describe("Dependency task  - junior and Lead @regression",()=>{
+    test(`create dependency task to junior with lead login and logout 
+    and login with junior and create another task and add dependency 
+    to that task and complete the task`,
     async ({ page }) => {
         const dependency = new DependencyTaskTc(page);
-
         await dependency.dependencyTaskFlow();
     }
 );
+});

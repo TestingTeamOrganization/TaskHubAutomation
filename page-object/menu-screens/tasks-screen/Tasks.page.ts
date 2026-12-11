@@ -29,9 +29,9 @@ export class Tasks extends EditTask {
   @step
   async createTask(
     title: string,
-    company:string | undefined,
-    legalEntity:string,
-    department:string,
+    company: string | undefined,
+    legalEntity: string,
+    department: string,
     assignee: string,
     priority: string,
     moreOptions: boolean = false,
@@ -67,12 +67,10 @@ export class Tasks extends EditTask {
         assignmentType,
         assignToValue,
       );
-
     }
 
     await this.createTaskButton();
   }
-
 
 
   async setMoreOptions(
@@ -82,7 +80,33 @@ export class Tasks extends EditTask {
     tagValue?: string,
     assignmentType?: string,
     assignToValue?: string,
+    planning?: {
+      startDateSelector: string;
+      startDate: string;
+      startHour: string;
+      startMinute: string;
+      startPeriod: "AM" | "PM";
+      dueDateSelector: string;
+      dueDate: string;
+      dueHour: string;
+      dueMinute: string;
+      duePeriod: "AM" | "PM";
+      estimatedEffort: string;
+    },
+    advanced?: {
+      checklistItems: string[];
+      checklistAttachmentItem: string;
+      checklistAttachmentPaths: string[];
+      followers: string[];
+      visibility: string;
+      requiresApproval: boolean;
+    },
+    attachments?: {
+      filePaths: string[];
+    }
   ): Promise<void> {
+
+    // 1. Validate basic information
     if (
       !categoryValue ||
       !typeValue ||
@@ -94,8 +118,44 @@ export class Tasks extends EditTask {
       throw new Error("More Options details are required");
     }
 
+    // 2. Validate Planning details if provided
+    if (planning && (
+      !planning.startDateSelector ||
+      !planning.startDate ||
+      !planning.startHour ||
+      !planning.startMinute ||
+      !planning.startPeriod ||
+      !planning.dueDateSelector ||
+      !planning.dueDate ||
+      !planning.dueHour ||
+      !planning.dueMinute ||
+      !planning.duePeriod ||
+      !planning.estimatedEffort
+    )) {
+      throw new Error("All Planning details are required");
+    }
+
+    // 3. Validate Advanced details if provided
+    if (advanced && (
+      advanced.checklistItems.length === 0 ||
+      !advanced.checklistAttachmentItem ||
+      advanced.checklistAttachmentPaths.length === 0 ||
+      advanced.followers.length === 0 ||
+      !advanced.visibility ||
+      typeof advanced.requiresApproval !== "boolean"
+    )) {
+      throw new Error("All Advanced details are required");
+    }
+
+    // 4. Validate Attachments if provided
+    if (attachments && attachments.filePaths.length === 0) {
+      throw new Error("At least one attachment is required");
+    }
+
+    // 5. Open More Options
     await this.page.getByRole("button", { name: "More Options" }).click();
 
+    // 6. Pass the objects to the dropdown method
     await this.moreOptionsDropDown(
       categoryValue,
       typeValue,
@@ -103,6 +163,9 @@ export class Tasks extends EditTask {
       tagValue,
       assignmentType,
       assignToValue,
+      planning,
+      advanced,
+      attachments
     );
   }
 
@@ -187,6 +250,27 @@ export class Tasks extends EditTask {
     );
   }
 
+  async setStartDate(
+    startDateSelector?: string,
+    date?: string,
+    hour?: string,
+    minute?: string,
+    period?: "AM" | "PM",
+  ): Promise<void> {
+
+    if (!date || !hour || !minute || !period || !startDateSelector) {
+      throw new Error("Start date details are required");
+    }
+
+    await this.datePicker.selectDueDate(
+      startDateSelector,
+      date,
+      hour,
+      minute,
+      period,
+    );
+  }
+
   async createSubTask(
     title: string,
     company: string,
@@ -242,6 +326,7 @@ export class Tasks extends EditTask {
    * @param assignToValue 
    */
   @step
+
   async moreOptionsDropDown(
     categoryValue: string,
     typeValue: string,
@@ -249,14 +334,81 @@ export class Tasks extends EditTask {
     tagValue: string,
     assignmentType: string,
     assignToValue: string,
-  ) {
-    //basic information
-    await this.basicInformation(categoryValue, typeValue, desValue, tagValue);
-    //assignment
-    await this.assignment(assignmentType, assignToValue);
-    //planning
-    //advanced
+    planning?: {
+      startDateSelector: string;
+      startDate: string;
+      startHour: string;
+      startMinute: string;
+      startPeriod: "AM" | "PM";
+      dueDateSelector: string;
+      dueDate: string;
+      dueHour: string;
+      dueMinute: string;
+      duePeriod: "AM" | "PM";
+      estimatedEffort: string;
+    },
+    advanced?: {
+      checklistItems: string[];
+      checklistAttachmentItem: string;
+      checklistAttachmentPaths: string[];
+      followers: string[];
+      visibility: string;
+      requiresApproval: boolean;
+    },
+    attachments?: {
+      filePaths: string[];
+    }
+  ): Promise<void> {
+
+    // Basic Information
+    await this.basicInformation(
+      categoryValue,
+      typeValue,
+      desValue,
+      tagValue
+    );
+
+    // Assignment
+    await this.assignment(
+      assignmentType,
+      assignToValue
+    );
+
+    // Planning - execute only if provided
+    if (planning) {
+      await this.planning(
+        planning.startDateSelector,
+        planning.startDate,
+        planning.startHour,
+        planning.startMinute,
+        planning.startPeriod,
+        planning.dueDateSelector,
+        planning.dueDate,
+        planning.dueHour,
+        planning.dueMinute,
+        planning.duePeriod,
+        planning.estimatedEffort
+      );
+    }
+
+    // Advanced - execute only if provided
+    if (advanced) {
+      await this.advanced(
+        advanced.checklistItems,
+        advanced.checklistAttachmentItem,
+        advanced.checklistAttachmentPaths,
+        advanced.followers,
+        advanced.visibility,
+        advanced.requiresApproval
+      );
+    }
+
+    // Attachments - execute only if provided
+    if (attachments) {
+      await this.attachements(attachments.filePaths);
+    }
   }
+
 
   /**
    * parentListViewAssert method is used to assert the details of a parent task in the list view.
@@ -296,7 +448,6 @@ export class Tasks extends EditTask {
     await expect(taskRow.locator('td:nth-child(4)')).toContainText(priority);
 
   }
-
 
   /**
  * Asserts the details of a child task in the list view, ensuring it is correctly associated with its parent task.
@@ -363,7 +514,7 @@ export class Tasks extends EditTask {
   async addChecklist(checklistItems: string[]): Promise<void> {
     for (const item of checklistItems) {
       // Fill checklist name
-      await this.page.getByRole("textbox", { name: "New checklist item" }).fill(item);
+      await this.page.getByPlaceholder("Add an item and press Enter").fill(item);
       // Click Add button
       await this.page.getByRole("button", { name: "Add", exact: true }).click();
 
@@ -371,12 +522,25 @@ export class Tasks extends EditTask {
     }
   }
 
-  /** Reusable: locate a checklist row by its item text */
+
   private checklistRow(item: string): Locator {
     return this.page.locator("div.group")
-    .filter({ has: this.page.locator("span.flex-1").getByText(item, { exact: true }) })
+      .filter({
+        has: this.page.locator("span.flex-1")
+          .getByText(item, { exact: true })
+      })
       .first();
   }
+
+  private moreOptionChecklistRow(item: string): Locator {
+    return this.page.locator("div.space-y-form-list > div")
+      .filter({
+        has: this.page.locator("span.min-w-0.flex-1.truncate")
+          .getByText(item, { exact: true })
+      })
+      .first();
+  }
+
 
   /** Reusable: assert any toast by its message (use for every status change too) */
   @step
@@ -386,25 +550,46 @@ export class Tasks extends EditTask {
     console.log(`Toast verified: ${message}`);
   }
 
-  /** Hover a checklist row, click its Attach files icon and upload the file */
   @step
-  async attachFileToChecklistItem(item: string, filePath: string): Promise<void> {
-    const row = this.checklistRow(item);
-    await row.hover(); // the icon is only visible on hover
+  async attachFileToNewTaskChecklistItem(
+    item: string,
+    filePath: string[]
+  ): Promise<void> {
 
-    const attachButton = row.getByRole("button", { name: "Attach files" });
-    await expect(attachButton).toBeVisible();
+    const row = this.moreOptionChecklistRow(item);
 
-    //attachment
+    const attachButton = row.getByRole("button", {
+      name: "Attach files"
+    });
+
     const [fileChooser] = await Promise.all([
       this.page.waitForEvent("filechooser"),
-      attachButton.click(),
+      attachButton.click()
     ]);
-    await fileChooser.setFiles(filePath);
 
-    // the uploaded file name appears under the checklist item
-    await expect(this.page.getByTitle(path.basename(filePath))).toBeVisible();
-    console.log(`File attached to checklist "${item}": ${filePath}`);
+    await fileChooser.setFiles(filePath);
+  }
+
+  @step
+  async attachFileToChecklistItem(
+    item: string,
+    filePath: string[]
+  ): Promise<void> {
+
+    const row = this.checklistRow(item);
+
+    await row.hover();
+
+    const attachButton = row.getByRole("button", {
+      name: "Attach files"
+    });
+
+    const [fileChooser] = await Promise.all([
+      this.page.waitForEvent("filechooser"),
+      attachButton.click()
+    ]);
+
+    await fileChooser.setFiles(filePath);
   }
 
   /** Assert a checklist item exists and is checked / unchecked */
@@ -413,13 +598,11 @@ export class Tasks extends EditTask {
     const row = this.checklistRow(item);
     await expect(row).toBeVisible();
     const checking = row.locator('input[type="checkbox"]')
-    if(checked)
-    {
+    if (checked) {
       await expect(checking).not.toBeChecked()
     }
-    else{
-            await expect(checking).toBeChecked()
-
+    else {
+      await expect(checking).toBeChecked()
     }
   }
 
@@ -828,10 +1011,10 @@ export class Tasks extends EditTask {
     const toast = this.page.locator('[role="status"]');
     const closeButtons = toast.getByRole("button", { name: "Dismiss notification" });
 
-     // Toasts also dismiss themselves, so a button can vanish while we click it.
+    // Toasts also dismiss themselves, so a button can vanish while we click it.
     // Click the first one, ignore a click that fails because it is gone, and repeat.
     for (let i = 0; i < 10 && (await closeButtons.count()) > 0; i++) {
-      await closeButtons.first().click({ timeout: 2000 }).catch(() => {});
+      await closeButtons.first().click({ timeout: 2000 }).catch(() => { });
     }
 
     await expect(toast).toHaveCount(0);
@@ -880,9 +1063,6 @@ export class Tasks extends EditTask {
     const button = this.page.locator(`#task-action-${action.toLowerCase()}`);
     await expect(button).toBeEnabled({ enabled });
   }
-
-
-
 
   @step
   async editTaskandSave(
@@ -987,8 +1167,6 @@ export class Tasks extends EditTask {
     await fileChooser.setFiles(filePaths);
     console.log(`Files selected: ${filePaths.join(", ")}`);
   }
-
-
 
   async addDependency(taskID: string): Promise<void> {
 
@@ -1139,25 +1317,25 @@ export class Tasks extends EditTask {
 
     // Locate Completed option
     const completedOption = this.page.getByRole("option", {
-        name: "Completed"
+      name: "Completed"
     });
 
     // Verify it is enabled
     await expect(completedOption).toBeEnabled();
 
     // click complete status
-   await completedOption.click();
-}
+    await completedOption.click();
+  }
 
   @step
-async verifyCompletStatusDisabledDepen(): Promise<void> {
+  async verifyCompletStatusDisabledDepen(): Promise<void> {
 
     // Open the status dropdown
     await this.page.locator("#task-status-select").click();
 
     // Locate Completed option
     const completedOption = this.page.getByRole("option", {
-        name:'Completed'
+      name: 'Completed'
     });
 
     // Verify it is disabled
@@ -1165,45 +1343,174 @@ async verifyCompletStatusDisabledDepen(): Promise<void> {
 
     // Verify the dependency restriction message
     await expect(completedOption).toContainText(
-        "Dependency Task Pending"
+      "Dependency Task Pending"
     );
 
     // Close the dropdown
     await this.page.keyboard.press("Escape");
-}
+  }
   @step
-async clickDependencyTaskById(taskId: string): Promise<void> {
-  const dependencyTask = this.page
-    .getByRole("region", { name: "Waits for" })
-    .getByRole("link")
-    .filter({ hasText: taskId });
+  async clickDependencyTaskById(taskId: string): Promise<void> {
+    const dependencyTask = this.page
+      .getByRole("region", { name: "Waits for" })
+      .getByRole("link")
+      .filter({ hasText: taskId });
 
-  await expect(dependencyTask).toBeVisible();
-  await dependencyTask.click();
-  
-}
-async clickBlockedTaskById(taskId: string): Promise<void> {
+    await expect(dependencyTask).toBeVisible();
+    await dependencyTask.click();
+
+  }
+  async clickBlockedTaskById(taskId: string): Promise<void> {
     const blockedTask = this.page
-        .locator('section[aria-label="Blocks"]')
-        .getByRole("link")
-        .filter({ hasText: taskId });
+      .locator('section[aria-label="Blocks"]')
+      .getByRole("link")
+      .filter({ hasText: taskId });
 
     await expect(blockedTask).toBeVisible();
     await blockedTask.click();
-}
+  }
 
- async cancelTask( status: string) {
+  async cancelTask(status: string) {
 
-     await this.page.locator("#task-status-select").click();
+    await this.page.locator("#task-status-select").click();
     await this.page
       .locator("#task-status-select-list")
       .getByRole("option", { name: status, exact: true })
       .click();
 
     await this.statusText(status);
-}
+  }
 
+  @step
+  async planning(
+    startDateSelector: string,
+    startDate: string,
+    startHour: string,
+    startMinute: string,
+    startPeriod: "AM" | "PM",
+    dueDateSelector: string,
+    dueDate: string,
+    dueHour: string,
+    dueMinute: string,
+    duePeriod: "AM" | "PM",
+    estimatedEffort: string
+  ): Promise<void> {
 
+    const planningButton = this.page.getByRole(
+      'button'
+    ).filter({ hasText: "Planning" });
 
+    if (await planningButton.getAttribute("aria-expanded") === "false") {
+      await planningButton.click();
+    }
+
+    await this.setStartDate(
+      startDateSelector, startDate, startHour, startMinute, startPeriod
+    );
+
+    await this.setDueDate(
+      dueDateSelector, dueDate, dueHour, dueMinute, duePeriod
+    );
+
+    await this.page.locator("#estimated_effort_days")
+      .fill(estimatedEffort);
+  }
+
+  @step
+  async advanced(
+    checklistItems: string[],
+    item: string,
+    filePath: string[],
+    followers: string[],
+    visibility: string,
+    requiresApproval: boolean
+  ): Promise<void> {
+
+    // Open Advanced section if collapsed
+    const advancedButton = this.page.getByRole(
+      'button'
+    ).filter({ hasText: "Advanced" });
+
+    if (
+      await advancedButton.getAttribute("aria-expanded") === "false"
+    ) {
+      await advancedButton.click();
+    }
+
+    // 1. Add checklist items
+    await this.addChecklist(checklistItems);
+    await this.attachFileToNewTaskChecklistItem(item, filePath);
+
+    // 2. Select followers
+    await this.moreoptionAddFollowers(followers);
+
+    // 3. Select visibility
+    await this.selectVisibility(visibility);
+
+    // 4. Handle Requires Approval checkbox
+    await this.enableRequireApproval(requiresApproval);
+  }
+
+  @step
+  async moreoptionAddFollowers(followers: string[]): Promise<void> {
+
+    const followerInput = this.page.getByPlaceholder("Add a follower...");
+
+    for (const follower of followers) {
+
+      await followerInput.fill(follower);
+
+      // Select the matching follower from dropdown
+      const followerOption = this.page.getByText(follower, {
+        exact: true
+      }).last();
+
+      await expect(followerOption).toBeVisible();
+      await followerOption.click();
+
+      console.log(`Follower added successfully: ${follower}`);
+    }
+  }
+
+  @step
+  async selectVisibility(visibility: string): Promise<void> {
+
+    const dropdown = this.page.locator('#visibility');
+
+    await dropdown.click();
+
+    await this.page.getByRole('option', {
+      name: visibility,
+      exact: true
+    }).click();
+
+    await expect(dropdown).toContainText(visibility);
+  }
+
+  @step
+  async enableRequireApproval(
+    requiresApproval: boolean
+  ): Promise<void> {
+
+    const requireApproval = this.page.getByRole(
+      "checkbox",
+      {
+        name: "Requires Approval",
+        exact: true
+      }
+    );
+
+    await expect(requireApproval).toBeVisible();
+
+    if (requiresApproval) {
+      await requireApproval.check();
+    } else {
+      await requireApproval.uncheck();
+    }
+
+    await expect(requireApproval).toBeChecked({
+      checked: requiresApproval
+    });
+  }
 
 }

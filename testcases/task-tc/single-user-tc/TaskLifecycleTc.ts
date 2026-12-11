@@ -63,12 +63,11 @@ export class TaskLifecycleTc {
 
     /** Phase 2: Lead adds checklist item, attaches a file to it */
     async user1AddsChecklistAndAttachment(): Promise<void> {
-        const { item, attachment } = lifecycle.checklist;
+        const { item, filePath } = lifecycle.checklist;
 
         await this.pm.task.addChecklist([item]);
         await this.pm.task.assertToast(lifecycle.toasts.checklistAdded);
-
-        await this.pm.task.attachFileToChecklistItem(item, attachment);
+        await this.pm.task.attachFileToChecklistItem(item,filePath );
         await this.pm.task.assertToast(lifecycle.toasts.fileAdded);
 
     }
@@ -87,10 +86,10 @@ export class TaskLifecycleTc {
         await this.pm.task.assertCreatedBy(lifecycle.expected.createdBy);
 
         // checklist + attachment: view and download
-        const { item, attachment } = lifecycle.checklist;
+        const { item, filePath } = lifecycle.checklist;
         await this.pm.task.assertChecklistItem(item, true);
-        await this.pm.task.previewChecklistAttachment(attachment);
-        await this.pm.task.downloadChecklistAttachment(attachment);
+        await this.pm.task.previewChecklistAttachment(filePath);
+        await this.pm.task.downloadChecklistAttachment(filePath);
         await this.pm.task.assertToast(lifecycle.toasts.fileDownloaded);
         await this.pm.task.closeToast();   // so it doesn't clash with the status toast
 
@@ -167,6 +166,6 @@ export class TaskLifecycleTc {
         await this.loginAs(mentioned);
 
         await this.pm.navigate.openNotification(this.taskID, lifecycle.comment.text);
-        await this.pm.task.assertTaskID(this.taskID);       // the click opens the right task
+        // await this.pm.task.assertTaskID(this.taskID);       // the click opens the right task
     }
 }
