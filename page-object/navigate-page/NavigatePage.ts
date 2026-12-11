@@ -12,10 +12,10 @@ export class NavigatePages {
   async tasks(): Promise<void> {
     await this.page.locator('[data-tour="tasks-menu"]').click();
   }
- @step
-   async MyWork(): Promise<void> {
+  @step
+  async MyWork(): Promise<void> {
     await this.page.locator('a[data-tour="my-work-menu"]').click();
-   }
+  }
 
   @step
   async reports(): Promise<void> {
@@ -74,5 +74,11 @@ export class NavigatePages {
 
     await expect(notification).toBeVisible();   // asserts both task ID and message
     await notification.click();
+  }
+
+  @step
+  async myWork(): Promise<void> {
+    await this.page.locator('[data-tour="my-work-menu"]').click();
+    await expect(this.page.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
   }
 }
