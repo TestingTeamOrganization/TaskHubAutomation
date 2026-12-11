@@ -64,12 +64,10 @@ export class TaskLifecycleTc {
     /** Phase 2: Lead adds checklist item, attaches a file to it */
     async user1AddsChecklistAndAttachment(): Promise<void> {
         const { item, filePath } = lifecycle.checklist;
-
         await this.pm.task.addChecklist([item]);
         await this.pm.task.assertToast(lifecycle.toasts.checklistAdded);
-        await this.pm.task.attachFileToChecklistItem(item,filePath );
+        await this.pm.task.attachFileToChecklistItem(item, [filePath]);
         await this.pm.task.assertToast(lifecycle.toasts.fileAdded);
-
     }
 
     /** Phase 3: Junior verifies checklist + attachment, then accepts the task */
