@@ -2,8 +2,6 @@ import { test } from "@playwright/test";
 import { appUrls } from "playwright.config";
 import { MyWorkTc } from "testcases/task-tc/MyWorkTc";
 
-// Run the tests in this file one after another (not in parallel); each test is independent
-test.describe.configure({ mode: "default" });
 
 test.describe("My Work @regression", () => {
   test.beforeEach(async ({ page }) => {

@@ -8,6 +8,7 @@ type TaskData = {
   assignee: string; priority: string;
   dateDetails?: { date: string; hour: string; minute: string; period: string };
 };
+type StatusChange = { status: string; toast: string };
 
 const { tabs, statusChange } = data;
 
@@ -18,7 +19,7 @@ function today(): string {
 }
 
 export class MyWorkTc {
-  private readonly page: Page;
+  readonly page: Page;
   private readonly pm: PageManagers;
 
   constructor(page: Page) {
@@ -26,13 +27,99 @@ export class MyWorkTc {
     this.pm = new PageManagers(page);
   }
 
-  private async loginLead(): Promise<void> {
+  // ===================== MAIN METHODS (called from the spec) =====================
+
+  /**
+   * Self-assigned task flow
+   * Login -> Create -> In Progress -> Assigned to/by Me, Due Today
+   * -> In Progress tab -> Completed -> Completed tab -> Delete -> Not in Tasks list
+   */
+  async selfAssignedTaskAcrossTabs(): Promise<void> {
+    const task = data.selfTask;
+    const { inProgress, completed } = statusChange;
+
+    // Step 1: Login
+    await this.loginLead();
+
+    // Step 2: Create and validate the task
+    const taskID = await this.createAndValidateTask(task);
+
+    // Step 3: Change status Open -> In Progress
+    await this.changeStatus(inProgress);
+
+    // Step 4: Validate Assigned to Me, Assigned by Me and Due Today tabs
+    await this.validateAssignedAndDueTodayTabs(taskID, task, inProgress.status);
+
+    // Step 5: In Progress tab -> open -> change status to Completed
+    await this.openFromTab(tabs.inProgress, taskID, [task.title, task.priority, inProgress.status], inProgress.status);
+    await this.changeStatus(completed);
+
+    // Step 6: Completed tab -> open -> delete
+    await this.openFromTab(tabs.completed, taskID, [task.title, task.priority, completed.status], completed.status);
+    await this.deleteTask();
+
+    // Step 7: Deleted task is not in the Tasks list
+    await this.validateNotInTaskList(taskID);
+  }
+
+  /**
+   * Follow / Unfollow flow
+   * Login -> Create for Junior (Lead is follower) -> Assigned by Me
+   * -> Following -> Unfollow -> Not in Following -> Delete
+   */
+  async followAndUnfollow(): Promise<void> {
+    const task = data.juniorTask;
+
+    // Step 1: Login
+    await this.loginLead();
+
+    // Step 2: Create and validate the task (Lead is the follower)
+    const taskID = await this.createAndValidateTask(task);
+
+    // Step 3: Validate Assigned by Me tab
+    await this.pm.navigate.myWork();
+    await this.pm.myWork.assertTaskInTab(tabs.assignedByMe, taskID, [task.title, task.priority, data.initialStatus]);
+
+    // Step 4: Following tab -> open -> Unfollow
+    await this.openFromTab(tabs.following, taskID, [task.title]);
+    await this.pm.task.unfollowTask();
+
+    // Step 5: Task is no longer in Following
+    await this.pm.navigate.myWork();
+    await this.pm.myWork.assertTaskNotInTab(tabs.following, taskID);
+
+    // Step 6: Cleanup - delete the task
+    await this.openFromTab(tabs.assignedByMe, taskID, [task.title]);
+    await this.deleteTask();
+  }
+
+  /**
+   * Overdue flow
+   * Login -> Overdue tab -> open existing task -> Due date/time is in the past
+   */
+  async overdueTask(): Promise<void> {
+    const t = data.overdueTask;
+
+    // Step 1: Login
+    await this.loginLead();
+
+    // Step 2: Overdue tab -> open the task
+    await this.openFromTab(tabs.overdue, t.taskID, [t.title, t.priority]);
+
+    // Step 3: Validate Due is overdue and in the past
+    await this.pm.task.assertOverdue();
+  }
+
+  // ===================== REUSABLE STEP METHODS =====================
+
+  /** Login as Lead */
+  async loginLead(): Promise<void> {
     const lead = credentials.Lead_credentials;
     await this.pm.login.loginPage(lead.company, lead.userName, lead.password, false, false);
   }
 
-  /** Quick-create a task (with or without due date) and return its Task ID */
-  private async createTask(task: TaskData): Promise<string> {
+  /** Quick-create a task (with due date if given), validate it, return its Task ID */
+  async createAndValidateTask(task: TaskData): Promise<string> {
     const d = task.dateDetails;
     await this.pm.task.createTask(
       task.title, task.company, task.legalEntity, task.department, task.assignee, task.priority,
@@ -42,11 +129,27 @@ export class MyWorkTc {
       d?.date, d?.hour, d?.minute, d?.period as "AM" | "PM" | undefined,
       d ? "#quick-due" : undefined,
     );
-    return this.pm.task.getTaskID();
+    const taskID = await this.pm.task.getTaskID();
+    await this.pm.task.assertTask(task.title, data.creator, data.initialStatus, task.assignee, data.creator);
+    return taskID;
+  }
+
+  /** Change status from the dropdown and assert status + toast */
+  async changeStatus(change: StatusChange): Promise<void> {
+    await this.pm.task.changeStatusFromDropdown(change.status, change.toast);
+  }
+
+  /** Self-assigned + due today: task is in Assigned to Me, Assigned by Me and Due Today */
+  async validateAssignedAndDueTodayTabs(taskID: string, task: TaskData, status: string): Promise<void> {
+    const row = [task.title, task.priority, status];
+    await this.pm.navigate.myWork();
+    await this.pm.myWork.assertTaskInTab(tabs.assignedToMe, taskID, row);
+    await this.pm.myWork.assertTaskInTab(tabs.assignedByMe, taskID, row);
+    await this.pm.myWork.assertTaskInTab(tabs.dueToday, taskID, [...row, today()]);
   }
 
   /** My Work -> tab -> search -> check row -> open the task -> check ID (and status, if given) */
-  private async openFromTab(tab: string, taskID: string, expected: string[], status?: string): Promise<void> {
+  async openFromTab(tab: string, taskID: string, expected: string[], status?: string): Promise<void> {
     await this.pm.navigate.myWork();
     await this.pm.myWork.assertTaskInTab(tab, taskID, expected);
     await this.pm.myWork.openTask(taskID);
@@ -54,66 +157,15 @@ export class MyWorkTc {
     if (status) await this.pm.task.statusText(status);
   }
 
-  /** Test 1: self-assigned task due today through Assigned to/by Me, Due Today, In Progress, Completed; then deleted */
-  async selfAssignedTaskAcrossTabs(): Promise<void> {
-    const task = data.selfTask;
-    const { inProgress, completed } = statusChange;
-
-    // Create and assert, then Open -> In Progress (toast + status)
-    await this.loginLead();
-    const id = await this.createTask(task);
-    await this.pm.task.assertTask(task.title, data.creator, data.initialStatus, task.assignee, data.creator);
-    await this.pm.task.changeStatusFromDropdown(inProgress.status, inProgress.toast);
-
-    // Self-assigned: in both Assigned tabs; due today: in Due Today
-    const row = [task.title, task.priority, inProgress.status];
-    await this.pm.navigate.myWork();
-    await this.pm.myWork.assertTaskInTab(tabs.assignedToMe, id, row);
-    await this.pm.myWork.assertTaskInTab(tabs.assignedByMe, id, row);
-    await this.pm.myWork.assertTaskInTab(tabs.dueToday, id, [...row, today()]);
-
-    // In Progress tab -> open -> assert -> Completed (toast + status)
-    await this.openFromTab(tabs.inProgress, id, row, inProgress.status);
-    await this.pm.task.changeStatusFromDropdown(completed.status, completed.toast);
-
-    // Completed tab -> open -> assert -> delete
-    await this.openFromTab(tabs.completed, id, [task.title, task.priority, completed.status], completed.status);
+  /** Delete the open task (reason + DELETE confirmation, toast) */
+  async deleteTask(): Promise<void> {
     await this.pm.task.moreActionButton("Delete");
+  }
 
-    // Deleted task is not in the Tasks list
+  /** Search the Tasks list: the deleted task must not be there */
+  async validateNotInTaskList(taskID: string): Promise<void> {
     await this.pm.navigate.tasks();
-    await this.pm.task.searchBar(id);
-    await expect(this.page.locator("tbody tr").filter({ hasText: id })).toHaveCount(0);
-  }
-
-  /** Test 2: task for Junior -> Lead is a follower -> Unfollow -> leaves Following; then deleted */
-  async followAndUnfollow(): Promise<void> {
-    const task = data.juniorTask;
-
-    await this.loginLead();
-    const id = await this.createTask(task);
-    await this.pm.task.assertTask(task.title, data.creator, data.initialStatus, task.assignee, data.creator);
-
-    await this.pm.navigate.myWork();
-    await this.pm.myWork.assertTaskInTab(tabs.assignedByMe, id, [task.title, task.priority, data.initialStatus]);
-
-    // Following -> open -> Unfollow (button becomes Follow)
-    await this.openFromTab(tabs.following, id, [task.title]);
-    await this.pm.task.unfollowTask();
-
-    await this.pm.navigate.myWork();
-    await this.pm.myWork.assertTaskNotInTab(tabs.following, id);
-
-    // Cleanup so Junior's list doesn't fill up with test tasks
-    await this.openFromTab(tabs.assignedByMe, id, [task.title]);
-    await this.pm.task.moreActionButton("Delete");
-  }
-
-  /** Test 3: existing past-due task is in Overdue and its due date/time is in the past */
-  async overdueTask(): Promise<void> {
-    const t = data.overdueTask;
-    await this.loginLead();
-    await this.openFromTab(tabs.overdue, t.taskID, [t.title, t.priority]);
-    await this.pm.task.assertOverdue();
+    await this.pm.task.searchBar(taskID);
+    await expect(this.page.locator("tbody tr").filter({ hasText: taskID })).toHaveCount(0);
   }
 }
