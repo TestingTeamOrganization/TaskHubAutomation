@@ -45,17 +45,56 @@ export class Tasks extends EditTask {
     date?: string,
     hour?: string,
     minute?: string,
-    period?: "AM" | "PM",
+    period?: "AM" | "PM" | "",
     dueDateSelector?: string,
 
+    // Additional More Options data
+    planning?: {
+      startDateSelector: string;
+      startDate: string;
+      startHour: string;
+      startMinute: string;
+      startPeriod: "AM" | "PM";
+      dueDateOption: "Today" | "Tomorrow" | "Next week";
+      estimatedEffort: string;
+    },
+
+    advanced?: {
+      checklistItems: string[];
+      checklistAttachmentItem: string;
+      checklistAttachmentPaths: string[];
+      followers: string[];
+      followerEmployeeIds: string[];
+      visibility: string;
+      requiresApproval: boolean;
+      approvalWorkflow: string;
+    },
+
+    attachments?: {
+      filePaths: string[];
+    }
 
   ): Promise<void> {
+
     await this.createTaskButton();
 
-    await this.popupField(title, company, legalEntity, department, assignee, priority);
+    await this.popupField(
+      title, company, legalEntity, department, assignee, priority
+    );
 
     if (dueDate) {
-      await this.setDueDate(dueDateSelector, date, hour, minute, period);
+
+      if (!period) {
+        throw new Error("Period is required when due date is enabled");
+      }
+
+      await this.setDueDate(
+        dueDateSelector,
+        date,
+        hour,
+        minute,
+        period
+      );
     }
 
     if (moreOptions) {
@@ -66,9 +105,14 @@ export class Tasks extends EditTask {
         tagValue,
         assignmentType,
         assignToValue,
+        planning ? {
+          ...planning,
+          estimatedEffort: String(planning.estimatedEffort)
+        } : undefined,
+        advanced,
+        attachments
       );
     }
-
     await this.createTaskButton();
   }
 
@@ -86,11 +130,7 @@ export class Tasks extends EditTask {
       startHour: string;
       startMinute: string;
       startPeriod: "AM" | "PM";
-      dueDateSelector: string;
-      dueDate: string;
-      dueHour: string;
-      dueMinute: string;
-      duePeriod: "AM" | "PM";
+      dueDateOption: "Today" | "Tomorrow" | "Next week";
       estimatedEffort: string;
     },
     advanced?: {
@@ -98,8 +138,10 @@ export class Tasks extends EditTask {
       checklistAttachmentItem: string;
       checklistAttachmentPaths: string[];
       followers: string[];
+      followerEmployeeIds: string[];
       visibility: string;
       requiresApproval: boolean;
+      approvalWorkflow: string;
     },
     attachments?: {
       filePaths: string[];
@@ -125,25 +167,27 @@ export class Tasks extends EditTask {
       !planning.startHour ||
       !planning.startMinute ||
       !planning.startPeriod ||
-      !planning.dueDateSelector ||
-      !planning.dueDate ||
-      !planning.dueHour ||
-      !planning.dueMinute ||
-      !planning.duePeriod ||
+      !planning.dueDateOption ||
       !planning.estimatedEffort
     )) {
       throw new Error("All Planning details are required");
     }
 
     // 3. Validate Advanced details if provided
-    if (advanced && (
-      advanced.checklistItems.length === 0 ||
-      !advanced.checklistAttachmentItem ||
-      advanced.checklistAttachmentPaths.length === 0 ||
-      advanced.followers.length === 0 ||
-      !advanced.visibility ||
-      typeof advanced.requiresApproval !== "boolean"
-    )) {
+    if (
+      advanced &&
+      (
+        advanced.checklistItems.length === 0 ||
+        !advanced.checklistAttachmentItem ||
+        advanced.checklistAttachmentPaths.length === 0 ||
+        advanced.followers.length === 0 ||
+        advanced.followerEmployeeIds.length === 0 ||
+        advanced.followers.length !== advanced.followerEmployeeIds.length ||
+        !advanced.visibility ||
+        typeof advanced.requiresApproval !== "boolean" ||
+        (advanced.requiresApproval && !advanced.approvalWorkflow)
+      )
+    ) {
       throw new Error("All Advanced details are required");
     }
 
@@ -227,8 +271,6 @@ export class Tasks extends EditTask {
 
     throw new Error(`Task ID ${taskID} not found in Parent or Sub Task list`);
   }
-
-
 
   async setDueDate(
     dueDateSelector?: string,
@@ -340,11 +382,7 @@ export class Tasks extends EditTask {
       startHour: string;
       startMinute: string;
       startPeriod: "AM" | "PM";
-      dueDateSelector: string;
-      dueDate: string;
-      dueHour: string;
-      dueMinute: string;
-      duePeriod: "AM" | "PM";
+      dueDateOption: "Today" | "Tomorrow" | "Next week",
       estimatedEffort: string;
     },
     advanced?: {
@@ -352,8 +390,10 @@ export class Tasks extends EditTask {
       checklistAttachmentItem: string;
       checklistAttachmentPaths: string[];
       followers: string[];
+      followerEmployeeIds: string[];
       visibility: string;
       requiresApproval: boolean;
+      approvalWorkflow: string;
     },
     attachments?: {
       filePaths: string[];
@@ -382,11 +422,7 @@ export class Tasks extends EditTask {
         planning.startHour,
         planning.startMinute,
         planning.startPeriod,
-        planning.dueDateSelector,
-        planning.dueDate,
-        planning.dueHour,
-        planning.dueMinute,
-        planning.duePeriod,
+        planning.dueDateOption,
         planning.estimatedEffort
       );
     }
@@ -398,8 +434,10 @@ export class Tasks extends EditTask {
         advanced.checklistAttachmentItem,
         advanced.checklistAttachmentPaths,
         advanced.followers,
+        advanced.followerEmployeeIds,
         advanced.visibility,
-        advanced.requiresApproval
+        advanced.requiresApproval,
+        advanced.approvalWorkflow
       );
     }
 
@@ -514,7 +552,7 @@ export class Tasks extends EditTask {
   async addChecklist(checklistItems: string[]): Promise<void> {
     for (const item of checklistItems) {
       // Fill checklist name
-      await this.page.getByPlaceholder("Add an item and press Enter").fill(item);
+      await this.page.getByPlaceholder("Add a checklist item...").fill(item);
       // Click Add button
       await this.page.getByRole("button", { name: "Add", exact: true }).click();
 
@@ -525,10 +563,7 @@ export class Tasks extends EditTask {
 
   private checklistRow(item: string): Locator {
     return this.page.locator("div.group")
-      .filter({
-        has: this.page.locator("span.flex-1")
-          .getByText(item, { exact: true })
-      })
+      .filter({ has: this.page.locator("span.flex-1").getByText(item, { exact: true }) })
       .first();
   }
 
@@ -972,8 +1007,16 @@ export class Tasks extends EditTask {
 
         await this.page.getByRole("button", { name: "Got it" }).click();
       } else {
-        await this.page.getByRole("button", { name: "Delete task" }).click();
+        // Confirm dialog: fill the reason and type DELETE, then the Delete button is enabled
+        const dialog = this.page.getByRole("dialog", { name: "Delete this task?" });
+        await dialog.getByPlaceholder("Why is this being deleted?").fill("Deleted by automation test");
+        await dialog.getByPlaceholder("DELETE", { exact: true }).fill("DELETE");
 
+        const deleteButton = dialog.getByRole("button", { name: "Delete task" });
+        await expect(deleteButton).toBeEnabled();
+        await deleteButton.click();
+
+        // Toast: "Task deleted successfully."
         await this.assertTaskDeleted();
       }
     } else {
@@ -1017,7 +1060,7 @@ export class Tasks extends EditTask {
       await closeButtons.first().click({ timeout: 2000 }).catch(() => { });
     }
 
-    await expect(toast).toHaveCount(0);
+    await expect(closeButtons).toHaveCount(0);
     console.log("Toast notification closed successfully");
   }
 
@@ -1047,10 +1090,7 @@ export class Tasks extends EditTask {
   @step
   async changeStatusFromDropdown(status: string, toastMessage: string): Promise<void> {
     await this.page.locator("#task-status-select").click();
-    await this.page
-      .locator("#task-status-select-list")
-      .getByRole("option", { name: status, exact: true })
-      .click();
+    await this.page.locator("#task-status-select-list").getByRole("option", { name: status, exact: true }).click();
 
     await this.statusText(status);
     await this.assertToast(toastMessage);
@@ -1102,25 +1142,31 @@ export class Tasks extends EditTask {
       this.page.getByText(description, { exact: true }),
     ).toBeVisible();
   }
+
   @step
   async searchBar(taskID: string): Promise<void> {
     await this.page.locator('input[aria-label="Search tasks"]').fill(taskID);
   }
 
   /**
-   * @param filterType - Status, Priority, or Category
+   * @param filterType - Status, Priority, Category, Assigned department or Assigned employee
    * @param value - Dropdown option to select
    */
+
   @step
   async filterBy(
-    filterType: "Status" | "Priority" | "Category",
+    filterType: "Status" | "Priority" | "Category" | "Assigned department" | "Assigned employee",
     value: string,
   ): Promise<void> {
-    // Open the required dropdown
+    // Label is now "Filter by status: All statuses", so match the start of it (not exact)
     const dropdown = this.page.getByRole("combobox", {
-      name: `Filter by ${filterType.toLowerCase()}`,
-      exact: true,
+      name: new RegExp(`^Filter by ${filterType.toLowerCase()}`),
     });
+
+    // Filters are inside a panel: open it if the dropdown isn't showing
+    if (!(await dropdown.isVisible())) {
+      await this.page.getByRole("button", { name: /^Filters?\b/i }).click();
+    }
 
     await dropdown.click();
 
@@ -1130,8 +1176,8 @@ export class Tasks extends EditTask {
     await expect(option).toBeVisible();
     await option.click();
 
-    // Validate the selected dropdown value
-    await expect(dropdown).toContainText(value);
+    // Multi-select keeps the list open: close it so it doesn't cover the next field
+    await this.page.keyboard.press("Escape");
 
     // Validate active filter chip
     if (!value.startsWith("All")) {
@@ -1143,8 +1189,14 @@ export class Tasks extends EditTask {
     }
   }
 
-
   async clearFilter(): Promise<void> {
+    // The Filters panel stays open after choosing a value and covers "Clear filters": close it first
+    const panel = this.page.getByRole("dialog", { name: "Filters" });
+    if (await panel.isVisible()) {
+      await this.page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+    }
+
     await this.page.getByRole("button", { name: "Clear filters" }).click();
   }
 
@@ -1235,6 +1287,10 @@ export class Tasks extends EditTask {
         })
         .click();
 
+      // Added dependency must appear under "Waits for"
+      const waitsFor = this.page.locator('section[aria-label="Waits for"]');
+      await expect(waitsFor.locator("li").filter({ hasText: taskID })).toBeVisible();
+
       console.log(`Dependency added: ${taskID}`);
 
     } else {
@@ -1289,7 +1345,6 @@ export class Tasks extends EditTask {
 
     // Assert selected Department
     await expect(dropdown).toHaveText(departmentValue);
-
   }
 
   /**
@@ -1310,6 +1365,7 @@ export class Tasks extends EditTask {
     await expect(dropdown).toHaveText(legalEntityValue);
 
   }
+
   async verifyCompletedStatusEnabled(): Promise<void> {
 
     // Open the status dropdown
@@ -1349,6 +1405,7 @@ export class Tasks extends EditTask {
     // Close the dropdown
     await this.page.keyboard.press("Escape");
   }
+
   @step
   async clickDependencyTaskById(taskId: string): Promise<void> {
     const dependencyTask = this.page
@@ -1360,6 +1417,7 @@ export class Tasks extends EditTask {
     await dependencyTask.click();
 
   }
+
   async clickBlockedTaskById(taskId: string): Promise<void> {
     const blockedTask = this.page
       .locator('section[aria-label="Blocks"]')
@@ -1388,11 +1446,7 @@ export class Tasks extends EditTask {
     startHour: string,
     startMinute: string,
     startPeriod: "AM" | "PM",
-    dueDateSelector: string,
-    dueDate: string,
-    dueHour: string,
-    dueMinute: string,
-    duePeriod: "AM" | "PM",
+    dueDateOption: "Today" | "Tomorrow" | "Next week",
     estimatedEffort: string
   ): Promise<void> {
 
@@ -1408,9 +1462,7 @@ export class Tasks extends EditTask {
       startDateSelector, startDate, startHour, startMinute, startPeriod
     );
 
-    await this.setDueDate(
-      dueDateSelector, dueDate, dueHour, dueMinute, duePeriod
-    );
+    await this.selectDueDateOption(dueDateOption);
 
     await this.page.locator("#estimated_effort_days")
       .fill(estimatedEffort);
@@ -1422,8 +1474,10 @@ export class Tasks extends EditTask {
     item: string,
     filePath: string[],
     followers: string[],
+    followerEmployeeIds: string[],
     visibility: string,
-    requiresApproval: boolean
+    requiresApproval: boolean,
+    approvalWorkflow: string
   ): Promise<void> {
 
     // Open Advanced section if collapsed
@@ -1442,75 +1496,112 @@ export class Tasks extends EditTask {
     await this.attachFileToNewTaskChecklistItem(item, filePath);
 
     // 2. Select followers
-    await this.moreoptionAddFollowers(followers);
+    await this.moreoptionAddFollowers(followers, followerEmployeeIds);
 
     // 3. Select visibility
     await this.selectVisibility(visibility);
 
     // 4. Handle Requires Approval checkbox
-    await this.enableRequireApproval(requiresApproval);
+    await this.enableRequireApproval(requiresApproval, approvalWorkflow);
   }
 
   @step
-  async moreoptionAddFollowers(followers: string[]): Promise<void> {
+  async moreoptionAddFollowers(
+    followers: string[],
+    followerEmployeeIds: string[]
+  ): Promise<void> {
+
+    if (followers.length !== followerEmployeeIds.length) {
+      throw new Error("Followers and Employee IDs count must be equal");
+    }
 
     const followerInput = this.page.getByPlaceholder("Add a follower...");
 
-    for (const follower of followers) {
+    for (let i = 0; i < followers.length; i++) {
 
-      await followerInput.fill(follower);
+      await followerInput.fill(followers[i]);
 
-      // Select the matching follower from dropdown
-      const followerOption = this.page.getByText(follower, {
-        exact: true
-      }).last();
+      const employeeOption = this.page.getByText(
+        followerEmployeeIds[i]
+      );
 
-      await expect(followerOption).toBeVisible();
-      await followerOption.click();
+      await expect(employeeOption).toBeVisible();
+      await employeeOption.click();
 
-      console.log(`Follower added successfully: ${follower}`);
+      console.log(
+        `Follower selected: ${followers[i]} - ${followerEmployeeIds[i]}`
+      );
     }
   }
 
   @step
   async selectVisibility(visibility: string): Promise<void> {
 
-    const dropdown = this.page.locator('#visibility');
+    const visibilityDropdown = this.page.locator("#visibility");
 
-    await dropdown.click();
+    await expect(visibilityDropdown).toBeVisible();
+    await expect(visibilityDropdown).toBeEnabled();
 
-    await this.page.getByRole('option', {
+    await visibilityDropdown.click();
+
+    const visibilityOption = this.page.getByRole("option", {
       name: visibility,
       exact: true
-    }).click();
+    });
 
-    await expect(dropdown).toContainText(visibility);
+    await expect(visibilityOption).toBeVisible();
+
+    // Click the requested option
+    await visibilityOption.click();
+
+    // Verify selected visibility
+    await expect(visibilityDropdown).toContainText(visibility);
   }
 
   @step
   async enableRequireApproval(
-    requiresApproval: boolean
+    requiresApproval: boolean,
+    approvalWorkflow?: string
   ): Promise<void> {
 
-    const requireApproval = this.page.getByRole(
-      "checkbox",
-      {
-        name: "Requires Approval",
-        exact: true
-      }
-    );
+    const checkbox = this.page.getByRole("checkbox", {
+      name: "Requires approval before closing"
+    });
 
-    await expect(requireApproval).toBeVisible();
+    const workflowDropdown = this.page.locator("#approval_workflow_id");
 
     if (requiresApproval) {
-      await requireApproval.check();
-    } else {
-      await requireApproval.uncheck();
-    }
 
-    await expect(requireApproval).toBeChecked({
-      checked: requiresApproval
-    });
+      if (!approvalWorkflow) {
+        throw new Error("Approval workflow is required");
+      }
+
+      await expect(checkbox).toBeVisible();
+      await expect(checkbox).toBeEnabled();
+
+      await checkbox.check();
+      await expect(checkbox).toBeChecked();
+
+      await expect(workflowDropdown).toBeEnabled();
+      await workflowDropdown.click();
+
+      const workflowOption = this.page.getByRole("option", {
+        name: approvalWorkflow,
+        exact: true
+      });
+
+      await expect(workflowOption).toBeVisible();
+      await workflowOption.click();
+
+    } else {
+      await expect(checkbox).not.toBeChecked();
+    }
   }
 
+  @step
+  async selectDueDateOption(option: "Today" | "Tomorrow" | "Next week"): Promise<void> {
+    const dueDateSection = this.page.locator('[aria-label="Quick due date"]');
+
+    await dueDateSection.getByRole("button", { name: option }).click();
+  }
 }

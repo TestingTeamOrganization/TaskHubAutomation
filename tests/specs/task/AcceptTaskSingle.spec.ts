@@ -11,10 +11,10 @@ test.beforeEach(async ({ page }) => {
 test.describe("Task Lifecycle Validation @regression @sanity", () => {
 
   test(
-    `Verify task creation and complete task lifecycle:
-     Open → Accepted → In Progress → On Hold →
-     In Progress → Completed → Closed → Draft.
-     Validate task details in Task Reports after each status transition.`,
+        `Verify task creation and complete task lifecycle:
+     Open → Assigned → Accepted → In Progress → On Hold → Blocked →
+     Pending Review → Completed → Closed.
+     Validate status, toast and Task Report after each status transition.`,
     async ({ page }) => {
 
       const acceptTaskTc = new AcceptTaskSingleTc(page);
