@@ -25,10 +25,8 @@ export class PageManagers {
         this.taskReports = new TaskReports(page);
         this.myWork = new MyWorkPage(page);
 
-      
-        
+    
     }
-
 
 
 }

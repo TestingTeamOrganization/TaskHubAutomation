@@ -19,12 +19,19 @@ export class TaskLifecycleTc {
 
     async taskLifeCycle() {
         await this.user1CreatesTask();
+        await this.addReminderScenario();
         await this.user1AddsChecklistAndAttachment();
         await this.user2VerifiesTask();
         await this.user2ChangesStatus();
         await this.user2ChecksChecklistAndCancels();
         await this.user1VerifiesCancelled();
         await this.userThreeChecksNotification();
+    }
+
+    async addReminderScenario(): Promise<void> {
+        await this.pm.task.assertCustomReminderRequiresDate(lifecycle.reminder.validationMessage);
+        await this.pm.task.addReminder(lifecycle.reminder.option);
+        await this.pm.task.assertReminderDisplayed(lifecycle.reminder.displayText);
     }
 
     /** One place for login, built on the page manager's loginPage */

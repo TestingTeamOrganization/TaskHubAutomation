@@ -549,7 +549,7 @@ export class Tasks extends EditTask {
   }
 
   @step
-  async addChecklist(checklistItems: string[]): Promise<void> {
+  async moreOptionaddChecklist(checklistItems: string[]): Promise<void> {
     for (const item of checklistItems) {
       // Fill checklist name
       await this.page.getByPlaceholder("Add a checklist item...").fill(item);
@@ -559,6 +559,20 @@ export class Tasks extends EditTask {
       console.log(`Checklist added: ${item}`);
     }
   }
+ 
+   @step
+  async addChecklist(checklistItems: string[]): Promise<void> {
+    for (const item of checklistItems) {
+      // Fill checklist name
+      await this.page.getByPlaceholder("Add an item and press Enter").fill(item);
+      // Click Add button
+      await this.page.getByRole("button", { name: "Add", exact: true }).click();
+
+      console.log(`Checklist added: ${item}`);
+    }
+  }
+
+
 
 
   private checklistRow(item: string): Locator {
@@ -583,6 +597,43 @@ export class Tasks extends EditTask {
     const toast = this.page.getByRole("status").filter({ hasText: message }).first();
     await expect(toast).toBeVisible();
     console.log(`Toast verified: ${message}`);
+  }
+
+  private remindersCard(): Locator {
+    return this.page.locator("div.rounded-card").filter({
+      has: this.page.getByRole("heading", { name: "Reminders", exact: true }),
+    });
+  }
+
+  @step
+  async addReminder(option: string): Promise<void> {
+    const card = this.remindersCard();
+    await expect(card).toBeVisible();
+
+    await card.getByRole("combobox").click();
+    await this.page.getByRole("option", { name: option, exact: true }).click();
+    await card.getByRole("button", { name: "+ Add Reminder", exact: true }).click();
+  }
+
+  @step
+  async assertCustomReminderRequiresDate(message: string): Promise<void> {
+    const card = this.remindersCard();
+    await card.getByRole("combobox").click();
+    await this.page.getByRole("option", { name: "Custom date & time", exact: true }).click();
+    await card.getByRole("button", { name: "+ Add Reminder", exact: true }).click();
+
+    await expect(this.page.getByRole("alert")).toHaveText(message);
+    await expect(card.getByText("No reminders set for you on this task.", { exact: true }))
+      .toBeVisible();
+  }
+
+  @step
+  async assertReminderDisplayed(reminder: string): Promise<void> {
+    const card = this.remindersCard();
+    const reminderLabel = card.locator("p").filter({ hasText: reminder });
+    await expect(reminderLabel).toHaveText(reminder);
+    await expect(reminderLabel.locator("..").locator("p").first())
+      .toHaveText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   }
 
   @step
@@ -1522,7 +1573,7 @@ export class Tasks extends EditTask {
     }
 
     // 1. Add checklist items
-    await this.addChecklist(checklistItems);
+    await this.moreOptionaddChecklist(checklistItems);
     await this.attachFileToNewTaskChecklistItem(item, filePath);
 
     // 2. Select followers
