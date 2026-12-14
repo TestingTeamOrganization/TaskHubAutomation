@@ -11,12 +11,10 @@ const mentioned = credentials.Senior_credentials;
 
 export class TaskLifecycleTc {
     private readonly pm: PageManagers;
-
     taskID = "";
 
     constructor(page: Page) {
         this.pm = new PageManagers(page);
-
     }
 
     async taskLifeCycle() {
@@ -37,7 +35,6 @@ export class TaskLifecycleTc {
     /** Phase 1: Lead creates the task and validates the opened task page */
     async user1CreatesTask(): Promise<void> {
         await this.loginAs(creator);
-
         const t = lifecycle.createTask;
         const d = t.dateDetails[0];
 
@@ -63,14 +60,11 @@ export class TaskLifecycleTc {
 
     /** Phase 2: Lead adds checklist item, attaches a file to it */
     async user1AddsChecklistAndAttachment(): Promise<void> {
-        const { item, attachment } = lifecycle.checklist;
-
+        const { item, filePath } = lifecycle.checklist;
         await this.pm.task.addChecklist([item]);
         await this.pm.task.assertToast(lifecycle.toasts.checklistAdded);
-
-        await this.pm.task.attachFileToChecklistItem(item, attachment);
+        await this.pm.task.attachFileToChecklistItem(item, [filePath]);
         await this.pm.task.assertToast(lifecycle.toasts.fileAdded);
-
     }
 
     /** Phase 3: Junior verifies checklist + attachment, then accepts the task */
@@ -78,22 +72,19 @@ export class TaskLifecycleTc {
 
         await this.pm.login.logout();
         await this.loginAs(assignee);
-
         await this.pm.navigate.tasks();
         await this.pm.task.searchBar(this.taskID);
         await this.pm.task.clickTaskID(this.taskID);
-
         await this.pm.task.assertTaskID(this.taskID);
         await this.pm.task.assertCreatedBy(lifecycle.expected.createdBy);
 
         // checklist + attachment: view and download
-        const { item, attachment } = lifecycle.checklist;
+        const { item, filePath } = lifecycle.checklist;
         await this.pm.task.assertChecklistItem(item, true);
-        await this.pm.task.previewChecklistAttachment(attachment);
-        await this.pm.task.downloadChecklistAttachment(attachment);
+        await this.pm.task.previewChecklistAttachment(filePath);
+        await this.pm.task.downloadChecklistAttachment(filePath);
         await this.pm.task.assertToast(lifecycle.toasts.fileDownloaded);
         await this.pm.task.closeToast();   // so it doesn't clash with the status toast
-
     }
 
     /** Reusable: action -> toast -> status -> (optional) Task Report row, which opens the task again */
@@ -123,31 +114,24 @@ export class TaskLifecycleTc {
     /** Phase 5: User2 completes the checklist, cancels the task, checks the report, logs out */
     async user2ChecksChecklistAndCancels(): Promise<void> {
         const { item } = lifecycle.checklist;
-
         await this.pm.task.assertActionEnabled("Complete", false);   // disabled while checklist is open
         await this.pm.task.checkChecklist([item]);
         await this.pm.task.assertActionEnabled("Complete", true);    // enabled after ticking
-
         const { mentionSearch, mentionEmail, text } = lifecycle.comment;
         await this.pm.task.postComment(mentionSearch, mentionEmail, text);
-
         const { status, toast } = lifecycle.cancel;
         await this.pm.task.changeStatusFromDropdown(status, toast);
-
         await this.pm.navigate.taskReports();
         await this.pm.taskReports.selectReportTask(this.taskID, this.reportData(status));
-
         await this.pm.login.logout();
     }
 
     /** Phase 6: User1 verifies the task is Cancelled and the checklist is still ticked */
     async user1VerifiesCancelled(): Promise<void> {
         await this.loginAs(creator);
-
         await this.pm.navigate.tasks();
         await this.pm.task.searchBar(this.taskID);
         await this.pm.task.clickTaskID(this.taskID);
-
         await this.pm.task.assertTaskID(this.taskID);
         await this.pm.task.assertTask(
             lifecycle.createTask.title,
@@ -161,12 +145,10 @@ export class TaskLifecycleTc {
 
     /** Phase 7: user "user1" logs in, opens the mention notification by task ID and checks the message */
     async userThreeChecksNotification(): Promise<void> {
-
-
         await this.pm.login.logout();  //Lead logs out                     // Ascent User1 logs out
         await this.loginAs(mentioned);
-
         await this.pm.navigate.openNotification(this.taskID, lifecycle.comment.text);
         //await this.pm.task.assertTaskID(this.taskID);       // the click opens the right task
     }
+
 }
