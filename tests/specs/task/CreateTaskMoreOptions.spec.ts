@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto(appUrls.testing.loginUrl);
 });
 
-test.describe("Create Task - More Options", () => {
+test.describe("Create Task - More Options @regression", () => {
   test("Create task with Planning, Advanced and Attachments", async ({ page }) => {
     const createTask = new CreateTaskmoreoptionTc(page);
     await createTask.createTaskMoreoption();
