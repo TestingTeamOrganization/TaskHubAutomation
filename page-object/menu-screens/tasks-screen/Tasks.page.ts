@@ -741,6 +741,36 @@ export class Tasks extends EditTask {
     }
   }
 
+    /** Followers card: click Unfollow, then the button becomes Follow and the list is empty */
+  @step
+  async unfollowTask(): Promise<void> {
+    const card = this.page
+      .locator("div.rounded-card")
+      .filter({ has: this.page.getByRole("heading", { name: /^Followers/ }) });
+
+    await card.getByRole("button", { name: "Unfollow", exact: true }).click();
+
+    await expect(card.getByRole("button", { name: "Follow", exact: true })).toBeVisible();
+    await expect(card.getByText("No followers yet.", { exact: true })).toBeVisible();
+    console.log("Unfollowed: button changed to Follow");
+  }
+
+  /** Task page: Due box is labelled "Overdue" and its date + time is in the past */
+  @step
+  async assertOverdue(): Promise<void> {
+    const dueBox = this.page
+      .locator("div")
+      .filter({ has: this.page.locator("dt", { hasText: /^Due/ }) })
+      .last();
+
+    await expect(dueBox.locator("dt")).toContainText("Overdue");
+
+    const text = (await dueBox.locator("dd").innerText()).replace(/\s+/g, " ").trim(); // "2026-12-10 14:37:00"
+    const due = new Date(text.replace(" ", "T"));
+    expect(due.getTime(), `Due "${text}" should be in the past`).toBeLessThan(Date.now());
+    console.log(`Overdue verified: due ${text}`);
+  }
+
   @step
   async statusText(status: string): Promise<void> {
     //status

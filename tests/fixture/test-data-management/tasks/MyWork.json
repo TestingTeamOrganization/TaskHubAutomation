@@ -1,0 +1,39 @@
+{
+  "tabs": {
+    "assignedToMe": "Assigned to Me",
+    "assignedByMe": "Assigned by Me",
+    "dueToday": "Due Today",
+    "overdue": "Overdue",
+    "inProgress": "In Progress",
+    "completed": "Completed",
+    "following": "Following"
+  },
+  "creator": "Saranraj",
+    "initialStatus": "Open",
+  "statusChange": {
+    "inProgress": { "status": "In Progress", "toast": "Task started successfully." },
+    "completed":  { "status": "Completed",   "toast": "Task completed successfully." }
+  },
+  "selfTask": {
+    "title": "My Work self task",
+    "company": "",
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "department": "IT",
+    "assignee": "Saranraj",
+    "priority": "Medium",
+    "dateDetails": { "date": "today", "hour": "11", "minute": "30", "period": "PM" }
+  },
+  "juniorTask": {
+    "title": "My Work follow task",
+    "company": "",
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "department": "IT",
+    "assignee": "Naveena",
+    "priority": "Low"
+  },
+  "overdueTask": {
+    "taskID": "TSK-2026-000110",
+    "title": "Concurrent work to Wall paint",
+    "priority": "High"
+  }
+}
