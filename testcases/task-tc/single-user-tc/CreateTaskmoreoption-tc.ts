@@ -11,11 +11,16 @@ export class CreateTaskmoreoptionTc {
   constructor(page: Page) {
     this.page = page;
     this.pm = new PageManagers(page);
+
   }
 
   async createTaskMoreoption(): Promise<void> {
+    //login using lead credential
     await this.loginUser1();
+    //Create task with more options
     await this.createTask();
+    //assert the created task
+    await this.assertTask();
   }
 
   async loginUser1(): Promise<void> {
@@ -90,6 +95,17 @@ export class CreateTaskmoreoptionTc {
 
       // Attachments
       task.attachments
+    );
+  }
+  async assertTask(): Promise<void> {
+    const task = moreOptions.createTask;
+
+    await this.pm.task.assertTask(
+      task.title,
+      task.expected.createdBy,
+      task.expected.status,
+      task.assignee,
+      task.expected.follower,
     );
   }
 }
