@@ -13,7 +13,7 @@ test.describe("Parent Task - Checklist and Attachment @regression @smoke", () =>
     `Verify successful parent task creation with due date and additional options,
     add and validate checklist items, check and uncheck checklist items,
     remove checklist items, upload attachments, capture the generated Task ID,
-    and delete the parent task using More Actions. @positive`,
+    and delete the parent task using More Actions.`,
     async ({ page }) => {
 
       const parent = new ParentTaskTC(page);

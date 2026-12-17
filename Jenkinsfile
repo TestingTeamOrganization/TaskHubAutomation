@@ -1,93 +1,145 @@
-// TaskHub UI automation - Playwright pipeline
-// The job parameters are written to .env, which playwright.config.ts loads before the tests run.
-
-// Runs a command with sh on Linux/macOS agents and bat on Windows agents
-def runCommand(String command, boolean returnStatus = false) {
-    if (isUnix()) {
-        return sh(script: command, returnStatus: returnStatus)
-    }
-    return bat(script: command, returnStatus: returnStatus)
-}
+// TaskHub UI Automation - Linux Jenkins agent + Docker
+// Required credentials: taskhub-env-file (Secret file); Git SSH via job SCM.
+// Required plugins: Pipeline, Git, Credentials Binding, JUnit,
+// HTML Publisher, Allure Jenkins Plugin; existing Allure Commandline tool.
+// Set Pipeline script from SCM, branch */main, script path Jenkinsfile.
+// Add the JUnit reporter to playwright.config.ts before running.
 
 pipeline {
     agent any
 
-    options {
-        timeout(time: 60, unit: 'MINUTES')
-        buildDiscarder(logRotator(numToKeepStr: '20'))
-        // Tests create and delete tasks on a shared server, so avoid overlapping runs
-        disableConcurrentBuilds()
-    }
-
     parameters {
-        string(name: 'BASE_URL', defaultValue: 'https://taskhub.azcentrix.com:4453',
-               description: 'TaskHub application URL the tests run against (no trailing slash)')
-        string(name: 'LOGIN_URL', defaultValue: '/login',
-               description: 'Login page path, appended to BASE_URL')
-        string(name: 'TEST_TAG', defaultValue: '',
-               description: 'Run only tests with this tag, e.g. @smoke or @regression. Leave empty to run all tests.')
-        string(name: 'TEST_PATH', defaultValue: '',
-               description: 'Optional spec file or folder, e.g. tests/taskhub/login. Leave empty to run everything under tests/.')
-        booleanParam(name: 'HEADLESS', defaultValue: true,
-                     description: 'Run the browser without a window (keep ticked on CI agents)')
+        choice(name: 'MARKER',
+            choices: ['smoke', 'regression', 'sanity', 'positive', 'all'],
+            description: 'Select a tag found in TaskHub spec titles or describe groups.')
+
+        choice(name: 'TEST_SPEC', choices: [
+            'tests/specs/login/login.spec.ts',
+            'tests/specs/login',
+            'tests/specs/task',
+            'tests/specs/task/AcceptTask.spec.ts',
+            'tests/specs/task/AcceptTaskSingle.spec.ts',
+            'tests/specs/task/CreateTaskMoreOptions.spec.ts',
+            'tests/specs/task/DependencyTask.spec.ts',
+            'tests/specs/task/MyWork.spec.ts',
+            'tests/specs/task/ParentTaskSingle.spec.ts',
+            'tests/specs/task/SubTaskSingle.spec.ts',
+            'tests/specs/task/TaskFilter.spec.ts',
+            'tests/specs/task/TaskLifecycle.spec.ts',
+            'all'
+        ], description: 'Select a spec, module folder, or all functional specs.')
+
+        booleanParam(name: 'LIST_ONLY', defaultValue: false,
+            description: 'List matching tests without executing them.')
     }
 
     environment {
-        // playwright.config.ts uses CI for retries, a single worker and forbidOnly
-        CI = 'true'
+        TEST_IMAGE = 'mcr.microsoft.com/playwright:v1.65.1-noble'
+        ENV_FILE_CREDS = 'taskhub-env-file'
+    }
+
+    options {
+        timestamps()
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+        timeout(time: 90, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
     stages {
-        stage('Install Dependencies') {
+        stage('1. Checkout from GitHub') {
             steps {
-                script {
-                    runCommand('node -v')
-                    runCommand('npm ci')
-                    runCommand('npx playwright install chromium')
-                }
+                deleteDir()
+                checkout scm
+                sh '''
+                    rm -f .env
+                    git log -1 --oneline
+                '''
             }
         }
 
-        stage('Write .env') {
+        stage('2. Prepare Docker Image') {
             steps {
-                script {
-                    def baseUrl = params.BASE_URL.trim().replaceAll('/+$', '')
-                    def loginUrl = params.LOGIN_URL.trim()
-
-                    writeFile file: '.env', text: """BASE_URL=${baseUrl}
-LOGIN_URL=${loginUrl}
-HEADLESS=${params.HEADLESS}
-"""
-                    echo "Tests will run against ${baseUrl}${loginUrl} (headless: ${params.HEADLESS})"
-                }
+                sh '''
+                    docker --version
+                    docker image inspect "$TEST_IMAGE" >/dev/null 2>&1 ||
+                        docker pull "$TEST_IMAGE"
+                '''
             }
         }
 
-        stage('Clean Old Results') {
+        stage('3. Install Dependencies') {
             steps {
-                dir('allure-results') { deleteDir() }
-                dir('playwright-report') { deleteDir() }
-                dir('custom-report') { deleteDir() }
-                dir('test-results') { deleteDir() }
+                sh '''
+                    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -v "$WORKSPACE":/work -w /work "$TEST_IMAGE" npm ci
+                '''
             }
         }
 
-        stage('Run Playwright Tests') {
+        stage('4. Select and Run Playwright Tests') {
             steps {
-                script {
-                    def command = 'npx playwright test --project=chromium'
-                    if (params.TEST_PATH?.trim()) {
-                        command += " ${params.TEST_PATH.trim()}"
-                    }
-                    if (params.TEST_TAG?.trim()) {
-                        command += " --grep \"${params.TEST_TAG.trim()}\""
-                    }
+                withCredentials([file(credentialsId: "${ENV_FILE_CREDS}", variable: 'SECRET_ENV')]) {
+                    sh '''
+                        set +x
+                        set -eu
+                        # Empty mount target only; the actual secret stays outside the workspace.
+                        install -m 600 /dev/null .env
+                        mkdir -p reports
 
-                    def status = runCommand(command, true)
-                    if (status != 0) {
-                        // Keep the build going so the reports below still get published
-                        unstable("Playwright exited with code ${status} - check the reports for failed tests")
-                    }
+                        docker run --rm --init --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e TARGET=testing -e HEADLESS=true -e MARKER -e TEST_SPEC -e LIST_ONLY -e TASKHUB_ENV_FILE=/work/.env --mount "type=bind,source=$SECRET_ENV,target=/work/.env,readonly" -v "$WORKSPACE":/work -w /work "$TEST_IMAGE" sh -c '
+                            set -eu
+
+                            # Pin the image to the Playwright version installed from the lockfile.
+                            version=$(npm list @playwright/test --depth=0 | sed -n "s|.*@playwright/test@||p")
+                            if [ "$version" != "1.65.1" ]; then
+                                echo "Playwright version mismatch: $version. Update TEST_IMAGE and the expected version together."
+                                exit 2
+                            fi
+
+                            set -- --project=chromium --workers=1
+
+                            case "$TEST_SPEC" in
+                                all)
+                                    set -- "$@" tests/specs
+                                    ;;
+                                tests/specs/login|tests/specs/task)
+                                    set -- "$@" "$TEST_SPEC"
+                                    ;;
+                                tests/specs/login/login.spec.ts|tests/specs/task/AcceptTask.spec.ts|tests/specs/task/AcceptTaskSingle.spec.ts|tests/specs/task/CreateTaskMoreOptions.spec.ts|tests/specs/task/DependencyTask.spec.ts|tests/specs/task/MyWork.spec.ts|tests/specs/task/ParentTaskSingle.spec.ts|tests/specs/task/SubTaskSingle.spec.ts|tests/specs/task/TaskFilter.spec.ts|tests/specs/task/TaskLifecycle.spec.ts)
+                                    set -- "$@" "$TEST_SPEC"
+                                    ;;
+                                *)
+                                    echo "Invalid TEST_SPEC"
+                                    exit 2
+                                    ;;
+                            esac
+
+                            case "$MARKER" in
+                                smoke|regression|sanity|positive)
+                                    set -- "$@" --grep "@$MARKER"
+                                    ;;
+                                all) ;;
+                                *)
+                                    echo "Invalid MARKER"
+                                    exit 2
+                                    ;;
+                            esac
+
+                            if [ "$LIST_ONLY" = "true" ]; then
+                                set -- "$@" --list
+                            fi
+
+                            echo "Selected spec: $TEST_SPEC | Tag: $MARKER | List only: $LIST_ONLY"
+                            ./node_modules/.bin/playwright test "$@"
+                        '
+
+                        if [ "$LIST_ONLY" != "true" ]; then
+                            test -s reports/junit.xml || {
+                                echo "Missing JUnit report. Check the reporter configuration."
+                                exit 2
+                            }
+                        fi
+                    '''
                 }
             }
         }
@@ -95,28 +147,51 @@ HEADLESS=${params.HEADLESS}
 
     post {
         always {
-            archiveArtifacts artifacts: 'playwright-report/**, custom-report/**, test-results/**',
-                             allowEmptyArchive: true
+            script {
+                if (!params.LIST_ONLY) {
+                    if (fileExists('reports/junit.xml')) {
+                        junit testResults: 'reports/junit.xml'
+                    }
 
-            publishHTML(target: [
-                reportName           : 'Playwright Report',
-                reportDir            : 'playwright-report',
-                reportFiles          : 'index.html',
-                keepAll              : true,
-                alwaysLinkToLastBuild: true,
-                allowMissing         : true
-            ])
+                    archiveArtifacts artifacts: 'reports/**, playwright-report/**, custom-report/**, test-results/**',
+                        allowEmptyArchive: true
 
-            publishHTML(target: [
-                reportName           : 'Custom QA Report',
-                reportDir            : 'custom-report',
-                reportFiles          : 'index.html',
-                keepAll              : true,
-                alwaysLinkToLastBuild: true,
-                allowMissing         : true
-            ])
+                    if (fileExists('playwright-report/index.html')) {
+                        publishHTML(target: [
+                            reportName: 'Playwright Report',
+                            reportDir: 'playwright-report',
+                            reportFiles: 'index.html',
+                            keepAll: true,
+                            alwaysLinkToLastBuild: false,
+                            allowMissing: false
+                        ])
+                    }
 
-            allure(includeProperties: false, results: [[path: 'allure-results']])
+                    if (fileExists('custom-report/index.html')) {
+                        publishHTML(target: [
+                            reportName: 'Custom QA Report',
+                            reportDir: 'custom-report',
+                            reportFiles: 'index.html',
+                            keepAll: true,
+                            alwaysLinkToLastBuild: false,
+                            allowMissing: false
+                        ])
+                    }
+
+                    if (fileExists('allure-results')) {
+                        allure includeProperties: false, results: [[path: 'allure-results']]
+                    }
+                }
+            }
+        }
+        success {
+            echo "PASSED: ${params.TEST_SPEC} | ${params.MARKER}"
+        }
+        failure {
+            echo "FAILED: Check Console Output and available reports. A tag/spec combination may match no tests."
+        }
+        cleanup {
+            sh 'rm -f .env'
         }
     }
 }
