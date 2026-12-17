@@ -1,4 +1,3 @@
-
 import { defineConfig, devices } from '@playwright/test';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
@@ -45,6 +44,8 @@ export default defineConfig({
   reporter: [
     ['list'],
 
+    ['junit', { outputFile: 'reports/junit.xml' }],
+
     ['html', {
       outputFolder: 'playwright-report',
       open: 'never',
@@ -66,6 +67,7 @@ export default defineConfig({
   use: {
     baseURL: appUrls.baseURL,
     headless,
+    ignoreHTTPSErrors: true,
 
     actionTimeout: 15 * 1000,
     navigationTimeout: 30 * 1000,
