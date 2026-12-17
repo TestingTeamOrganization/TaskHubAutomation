@@ -559,8 +559,8 @@ export class Tasks extends EditTask {
       console.log(`Checklist added: ${item}`);
     }
   }
- 
-   @step
+
+  @step
   async addChecklist(checklistItems: string[]): Promise<void> {
     for (const item of checklistItems) {
       // Fill checklist name
@@ -1011,7 +1011,31 @@ export class Tasks extends EditTask {
     }
   }
 
-    /** Followers card: click Unfollow, then the button becomes Follow and the list is empty */
+  @step
+  async assertAssigneeRole(assignee: string, role: string): Promise<void> {
+    const card = this.page.locator("div.rounded-card").filter({
+      has: this.page.getByRole("heading", { name: /^Assignees/ }),
+    });
+    const row = card.getByRole("listitem").filter({
+      has: this.page.getByText(assignee, { exact: true }),
+    });
+
+    await expect(row).toHaveCount(1);
+    await expect(row.getByText(role, { exact: true })).toBeVisible();
+  }
+
+  @step
+  async assertAssignmentHistory(activity: string, reason: string): Promise<void> {
+    const card = this.page.locator("div.rounded-card").filter({
+      has: this.page.getByRole("heading", { name: /^Assignment History/ }),
+    });
+    const entry = card.getByRole("listitem").filter({ hasText: activity });
+
+    await expect(entry).toHaveCount(1);
+    await expect(entry).toContainText(reason);
+  }
+
+  /** Followers card: click Unfollow, then the button becomes Follow and the list is empty */
   @step
   async unfollowTask(): Promise<void> {
     const card = this.page
@@ -1052,7 +1076,7 @@ export class Tasks extends EditTask {
   /**
    * Clicks the More button and selects the specified action.
    *
-   * @param value - The action to perform: Edit, Reassign, Unfollow, or Delete.
+   * @param value - The action to perform from the task menu.
    */
   @step
   async moreActionButton(value: string): Promise<void> {
@@ -1067,6 +1091,8 @@ export class Tasks extends EditTask {
     } else if (value === "Reassign") {
       const reassignButton = this.page.locator("#task-action-reassign");
       await reassignButton.click();
+    } else if (value === "Delegate") {
+      await this.page.locator("#task-action-delegate").click();
     } else if (value === "Unfollow") {
       const unfollowButton = this.page.getByRole("button", {
         name: "Unfollow",
@@ -1106,6 +1132,29 @@ export class Tasks extends EditTask {
 
     console.log(`${value} button clicked successfully`);
   }
+
+  @step
+  async delegateTask(delegateTo: string, reason: string, successMessage: string): Promise<void> {
+    await this.moreActionButton("Delegate");
+
+    const dialog = this.page.getByRole("dialog", { name: "Delegate Task" });
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("combobox").fill(delegateTo);
+    const delegateOption = this.page.getByRole("option").filter({ hasText: delegateTo });
+    await expect(delegateOption).toHaveCount(1);
+    await delegateOption.click();
+
+    await dialog.getByRole("textbox", { name: "Reason / Comment" }).fill(reason);
+    const submit = dialog.getByRole("button", { name: "Delegate", exact: true });
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    await expect(dialog).toBeHidden();
+
+    await this.assertToast(successMessage);
+    await this.closeToast();
+  }
+
   @step
   async deleteTask() {
     await this.moreActionButton("Delete");
@@ -1677,6 +1726,24 @@ export class Tasks extends EditTask {
     } else {
       await expect(checkbox).not.toBeChecked();
     }
+  }
+
+  async searchTaskAndVerifyStatus(taskID: string, expectedStatus: string) {
+    // Search using Task ID
+    await this.page.getByPlaceholder("Search by title or task number...").fill(taskID);
+
+    // Locate the row containing the Task ID
+    const taskRow = this.page
+      .getByRole("row")
+      .filter({ hasText: taskID });
+
+    // Verify the row is visible
+    await expect(taskRow).toBeVisible();
+
+    // Verify the status in that row
+    await expect(
+      taskRow.getByText(expectedStatus, { exact: true })
+    ).toBeVisible();
   }
 
   @step

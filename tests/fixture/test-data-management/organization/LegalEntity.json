@@ -1,0 +1,13 @@
+{
+  "legalEntity": {
+    "name": "Automation Legal Entity",
+    "code": "LE004",
+    "status": "Active",
+    "email": "abc123@gmail.com",
+    "phone": "9876543210"
+  },
+  "expected": {
+    "deleteMessage": "Automation Legal Entity deleted",
+    "duplicateCodeValidation": "Legal entity code already exists in this tenant"
+  }
+}

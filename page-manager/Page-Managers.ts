@@ -5,6 +5,7 @@ import { NavigatePages } from "page-object/navigate-page/NavigatePage";
 import { TaskReports } from "page-object/menu-screens/reports-screen/TaskReports";
 import { MyWorkPage } from "page-object/menu-screens/MyWork";
 import { DatePicker } from "page-object/utils/DatePicker";
+import { LegalEntity } from "page-object/menu-screens/organization/LegalEntity";
 
 
 export class PageManagers {
@@ -14,6 +15,7 @@ export class PageManagers {
     readonly task : Tasks;
     readonly myWork: MyWorkPage;
     readonly taskReports :TaskReports;
+    readonly legalEntity: LegalEntity;
 
     
  
@@ -24,6 +26,7 @@ export class PageManagers {
         this.navigate = new NavigatePages(page);
         this.taskReports = new TaskReports(page);
         this.myWork = new MyWorkPage(page);
+        this.legalEntity = new LegalEntity(page);
 
     
     }

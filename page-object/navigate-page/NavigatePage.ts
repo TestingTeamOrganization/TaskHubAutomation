@@ -81,4 +81,24 @@ export class NavigatePages {
     await this.page.locator('[data-tour="my-work-menu"]').click();
     await expect(this.page.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
   }
+
+  @step
+  async legalEntities(): Promise<void> {
+    const organizationButton = this.page.getByRole("button", {
+      name: "Organization",
+      exact: true,
+    });
+
+    if ((await organizationButton.getAttribute("aria-expanded")) !== "true") {
+      await organizationButton.click();
+    }
+
+    await expect(organizationButton).toHaveAttribute("aria-expanded", "true");
+    await this.page
+      .getByRole("link", { name: "Legal Entities", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("heading", { name: "Legal Entities", exact: true }),
+    ).toBeVisible();
+  }
 }

@@ -1,0 +1,65 @@
+{
+  "createTask": {
+    "title": "DelegateTaskValidation",
+    "company": "",
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "department": "IT",
+    "assignee": "Maddy",
+    "priority": "High",
+    "dueDate": true,
+    "dueDateSelector": "#quick-due",
+    "dateDetails": [
+      {
+        "date": "today",
+        "hour": "11",
+        "minute": "30",
+        "period": "PM"
+      }
+    ],
+    "moreOption": false,
+    "basicInformation": {
+      "category": "",
+      "type": "",
+      "description": "",
+      "tags": ""
+    },
+    "assignment": {
+      "assignmentType": "Individual",
+      "assignTo": "Maddy"
+    }
+  },
+  "expected": {
+    "createdBy": "Saranraj",
+    "status": "Open",
+    "follower": "Saranraj"
+  },
+  "delegation": {
+    "delegateTo": "Naveena",
+    "reason": "Im on leave im not able to start the task"
+  },
+  "delegationExpected": {
+    "primaryAssignee": "Maddy",
+    "delegate": "Naveena",
+    "assignmentHistory": "Delegated by Maddy to Naveena",
+    "taskRowLabel": "Delegate",
+    "successMessage": "Task delegated to Naveena."
+  },
+  "statusFlow": [
+    {
+      "action": "Accept",
+      "status": "Accepted",
+      "toast": "Task accepted successfully."
+    },
+    {
+      "action": "Start",
+      "status": "In Progress",
+      "toast": "Task started successfully."
+    },
+    {
+      "action": "Complete",
+      "status": "Completed",
+      "toast": "Task completed successfully."
+    }
+  ],
+  "finalStatus":"Completed"
+}
