@@ -12,28 +12,32 @@ export class NavigatePages {
   async tasks(): Promise<void> {
     await this.page.locator('[data-tour="tasks-menu"]').click();
   }
-
- @step
-async reports(): Promise<void> {
-  const reportsButton = this.page.locator('button[data-tour="reports-menu"]');
-  // Expand only when collapsed
-  if (await reportsButton.getAttribute("aria-expanded") !== "true") {
-    await reportsButton.click();
+  @step
+  async MyWork(): Promise<void> {
+    await this.page.locator('a[data-tour="my-work-menu"]').click();
   }
-  // Verify Reports menu is expanded
-  await expect(reportsButton).toHaveAttribute("aria-expanded", "true");
-}
 
-@step
-async taskReports(): Promise<void> {
-  // Expand Reports menu
-  await this.reports();
-  // Select Task Reports
-  const taskReportsLink = this.page.getByRole("link", {name: "Task Reports",exact: true});
-  await expect(taskReportsLink).toBeVisible();
-  await taskReportsLink.click();
+  @step
+  async reports(): Promise<void> {
+    const reportsButton = this.page.locator('button[data-tour="reports-menu"]');
+    // Expand only when collapsed
+    if (await reportsButton.getAttribute("aria-expanded") !== "true") {
+      await reportsButton.click();
+    }
+    // Verify Reports menu is expanded
+    await expect(reportsButton).toHaveAttribute("aria-expanded", "true");
+  }
 
-}
+  @step
+  async taskReports(): Promise<void> {
+    // Expand Reports menu
+    await this.reports();
+    // Select Task Reports
+    const taskReportsLink = this.page.getByRole("link", { name: "Task Reports", exact: true });
+    await expect(taskReportsLink).toBeVisible();
+    await taskReportsLink.click();
+
+  }
 
   @step
   async notification(taskID: string): Promise<void> {
@@ -55,5 +59,26 @@ async taskReports(): Promise<void> {
       await this.page.locator(".max-h-popover").innerText(),
     );
     await taskNotifications.first().click();
+  }
+
+  /** Open the header bell, find the notification by task ID and message, and click it */
+  @step
+  async openNotification(taskID: string, message: string): Promise<void> {
+    await this.page.getByRole("button", { name: "Notifications", exact: true }).click();
+
+    const notification = this.page
+      .getByRole("button")
+      .filter({ hasText: taskID })
+      .filter({ hasText: message })
+      .first();
+
+    await expect(notification).toBeVisible();   // asserts both task ID and message
+    await notification.click();
+  }
+
+  @step
+  async myWork(): Promise<void> {
+    await this.page.locator('[data-tour="my-work-menu"]').click();
+    await expect(this.page.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
   }
 }

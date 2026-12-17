@@ -4,7 +4,7 @@ import { appUrls } from "playwright.config";
 import { SubTaskTC } from "testcases/task-tc/single-user-tc/SubTask-Tc";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(appUrls.loginURL);
+  await page.goto(appUrls.testing.loginUrl);
 });
 
 test(

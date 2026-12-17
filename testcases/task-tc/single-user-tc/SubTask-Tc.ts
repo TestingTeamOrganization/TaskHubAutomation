@@ -1,8 +1,8 @@
 
 import { Page } from "@playwright/test";
-import { PageManagers } from "page-manager/Page-Manager";
+import { PageManagers } from "page-manager/Page-Managers";
 
-import credentials from "tests/fixture/test-data-management/Login.json";
+import credentials from "tests/fixture/test-data-management/credentials";
 import subTask from "tests/fixture/test-data-management/tasks/SubTask.json";
 
 import {
@@ -69,7 +69,7 @@ export class SubTaskTC {
    */
   async loginUser1(): Promise<void> {
 
-    const user1 = credentials.userone_credentials;
+    const user1 = credentials.Lead_credentials;
 
     await this.pm.login.loginPage(
       user1.company,
@@ -87,6 +87,9 @@ export class SubTaskTC {
 
     await this.pm.task.createTask(
       subTask.createTask.title,
+      subTask.createTask.company,
+      subTask.createTask.legalEntity,
+      subTask.createTask.department,
       subTask.createTask.assignee,
       subTask.createTask.priority,
       subTask.createTask.moreOption,

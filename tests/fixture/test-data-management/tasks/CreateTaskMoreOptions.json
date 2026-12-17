@@ -1,0 +1,72 @@
+{
+  "createTask": {
+    "title": "Task More Options Validation",
+    "company": "",
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "department": "IT",
+    "assignee": "Naveena",
+    "priority": "High",
+    "moreOption": true,
+    "dueDate": {
+      "enabled": false,
+      "selector": "",
+      "date": "",
+      "hour": "",
+      "minute": "",
+      "period": ""
+    },
+    "basicInformation": {
+      "category": "General",
+      "type": "Developing",
+      "description": "Testing",
+      "tags": "Testing"
+    },
+    "assignment": {
+      "assignmentType": "Individual",
+      "assignTo": "Naveena"
+    },
+    "planning": {
+      "dateDetails": {
+        "startDateSelector": "#start_at",
+        "date": "today",
+        "hour": "11",
+        "minute": "30",
+        "period": "PM"
+      },
+      "dueDateOption": "Tomorrow",
+      "estimatedEffort": {
+        "days": "1"
+      }
+    },
+    "advanced": {
+      "checklistItems": [
+        "fill employee data",
+        "update employee salary"
+      ],
+      "filePath": [
+        "tests/fixture/files/40 AI Terms.jpeg"
+      ],
+      "followers": [
+        "ascent_dev1"
+      ],
+      "followerEmployeeIds": [
+        "EMP_001"
+      ],
+      "visibility": "Private",
+      "requiresApproval": true,
+      "approvalWorkflow": "Approval_workflow_developing"
+    },
+    "attachments": {
+      "filePaths": [
+        "tests/fixture/files/40 AI Terms.jpeg"
+      ]
+    },
+    "expected": {
+    "createdBy": "Saranraj",
+    
+    "status": "Open",
+    "follower": "Saranraj"
+  }
+
+  }
+}

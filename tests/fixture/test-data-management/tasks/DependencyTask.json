@@ -1,0 +1,31 @@
+{
+    "createDependencyTask": {
+        "title": "DepedencyTask007",
+        "company": "",
+        "legalEntity": "Ascent E Digit Solution Private Limited",
+        "department":"IT",
+        "assignee": "Naveena",
+        "priority": "Low",
+        "dueDate": false,
+        "moreOption": false
+    },
+        "assertDependencyTask": {
+        "createdBy": "Saranraj",
+        "status": "Open",
+        "followers": "Saranraj"
+    },
+    "createTask": {
+        "title": "Task007",
+        "company":"",
+        "legalEntity": "Ascent E Digit Solution Private Limited",
+        "department":"IT",
+        "assignee": "Naveena",
+        "priority": "Low",
+        "dueDate": false,
+        "moreOption": false
+    },
+    "cancelTask":{
+        "action":"In Progress",
+        "status": "Cancelled"
+    }
+}

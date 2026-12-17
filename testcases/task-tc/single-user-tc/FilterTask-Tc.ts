@@ -1,6 +1,6 @@
 import { Page } from "@playwright/test";
-import { PageManagers } from "page-manager/Page-Manager";
-import credentials from "tests/fixture/test-data-management/Login.json";
+import { PageManagers } from "page-manager/Page-Managers";
+import credentials from "tests/fixture/test-data-management/credentials";
 import taskFilter from "tests/fixture/test-data-management/tasks/FilterTask.json"
 
 
@@ -89,7 +89,7 @@ async taskTabFilter(): Promise<void> {
    * Login User
    */
   async loginUser1(): Promise<void> {
-    const user1 = credentials.userone_credentials;
+    const user1 = credentials.Lead_credentials;
 
     await this.pm.login.loginPage(
       user1.company,
