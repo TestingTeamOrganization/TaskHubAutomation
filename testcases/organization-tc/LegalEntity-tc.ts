@@ -19,6 +19,7 @@ export class LegalEntityTc {
     }
 
     await this.verifyCreatedLegalEntity();
+    await this.verifyCreatedLegalEntityInCreateTaskDropdown();
     await this.logout();
   }
 
@@ -81,6 +82,11 @@ export class LegalEntityTc {
     const { legalEntity } = legalEntityData;
     await this.pm.legalEntity.searchLegalEntity(legalEntity.code);
     await this.pm.legalEntity.verifyLegalEntityDetails(legalEntity);
+  }
+
+  async verifyCreatedLegalEntityInCreateTaskDropdown(): Promise<void> {
+    const { legalEntity } = legalEntityData;
+    await this.pm.task.verifyLegalEntityInCreateTaskDropdown(legalEntity.name);
   }
 
   async logout(): Promise<void> {

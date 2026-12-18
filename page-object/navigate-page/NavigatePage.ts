@@ -101,4 +101,64 @@ export class NavigatePages {
       this.page.getByRole("heading", { name: "Legal Entities", exact: true }),
     ).toBeVisible();
   }
+
+  @step
+  async locations(): Promise<void> {
+    const organizationButton = this.page.getByRole("button", {
+      name: "Organization",
+      exact: true,
+    });
+
+    if ((await organizationButton.getAttribute("aria-expanded")) !== "true") {
+      await organizationButton.click();
+    }
+
+    await expect(organizationButton).toHaveAttribute("aria-expanded", "true");
+    await this.page
+      .getByRole("link", { name: "Locations", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("heading", { name: "Locations", exact: true }),
+    ).toBeVisible();
+  }
+
+  @step
+  async departments(): Promise<void> {
+    const organizationButton = this.page.getByRole("button", {
+      name: "Organization",
+      exact: true,
+    });
+
+    if ((await organizationButton.getAttribute("aria-expanded")) !== "true") {
+      await organizationButton.click();
+    }
+
+    await expect(organizationButton).toHaveAttribute("aria-expanded", "true");
+    await this.page
+      .getByRole("link", { name: "Departments", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("heading", { name: "Departments", exact: true }),
+    ).toBeVisible();
+  }
+
+  @step
+  async designations(): Promise<void> {
+    const organizationButton = this.page.getByRole("button", {
+      name: "Organization",
+      exact: true,
+    });
+
+    if ((await organizationButton.getAttribute("aria-expanded")) !== "true") {
+      await organizationButton.click();
+    }
+
+    await expect(organizationButton).toHaveAttribute("aria-expanded", "true");
+    await this.page
+      .getByRole("link", { name: "Designations", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("heading", { name: "Designations", exact: true }),
+    ).toBeVisible();
+  }
 }

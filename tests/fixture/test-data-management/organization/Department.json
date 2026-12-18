@@ -1,0 +1,13 @@
+{
+  "department": {
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "status": "Active",
+    "code": "DEP002",
+    "name": "Testing",
+    "parentDepartment": "IT"
+  },
+  "expected": {
+    "deleteMessage": "Testing deleted",
+    "duplicateCodeValidation": "Department code already exists under this legal entity"
+  }
+}

@@ -895,6 +895,67 @@ export class Tasks extends EditTask {
   }
 
   @step
+  async verifyLegalEntityInCreateTaskDropdown(
+    legalEntityName: string,
+  ): Promise<void> {
+    await this.page
+      .getByRole("button", { name: "Create Task", exact: true })
+      .last()
+      .click();
+
+    const dialog = this.page.getByRole("dialog", { name: "Create Task" });
+    await expect(dialog).toBeVisible();
+
+    await dialog
+      .getByRole("combobox", { name: "Legal Entity", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("option", {
+        name: legalEntityName,
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  @step
+  async verifyDepartmentInCreateTaskDropdown(
+    legalEntityName: string,
+    departmentName: string,
+  ): Promise<void> {
+    await this.page
+      .getByRole("button", { name: "Create Task", exact: true })
+      .last()
+      .click();
+
+    const dialog = this.page.getByRole("dialog", { name: "Create Task" });
+    await expect(dialog).toBeVisible();
+
+    await dialog
+      .getByRole("combobox", { name: "Legal Entity", exact: true })
+      .click();
+    await this.page
+      .getByRole("option", { name: legalEntityName, exact: true })
+      .click();
+
+    await dialog
+      .getByRole("combobox", { name: "Department", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("option", {
+        name: departmentName,
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    await this.page.keyboard.press("Escape");
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  @step
   async subTask() {
     await this.page.getByRole("button", { name: "Add Sub-task", exact: true }).click();
 

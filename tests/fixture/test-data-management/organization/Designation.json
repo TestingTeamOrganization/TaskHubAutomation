@@ -1,0 +1,13 @@
+{
+  "designation": {
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "department": "IT",
+    "status": "Active",
+    "code": "DES_027",
+    "name": "Trainee"
+  },
+  "expected": {
+    "deleteMessage": "Trainee deleted",
+    "duplicateCodeValidation": "Designation code already exists under this department"
+  }
+}
