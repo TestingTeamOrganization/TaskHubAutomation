@@ -14,11 +14,12 @@ export class Location {
       name: "Search locations",
     });
 
-    if ((await search.inputValue()) !== "") {
-      await this.waitForSearchResponse("", () => search.fill(""));
+    if ((await search.inputValue()) === code) {
+      return;
     }
 
-    await this.waitForSearchResponse(code, () => search.fill(code));
+    await search.fill("");
+    await search.fill(code);
   }
 
   getLocationRow(code: string): Locator {
@@ -162,18 +163,4 @@ export class Location {
     await expect(this.getLocationRow(code)).toHaveCount(0);
   }
 
-  private async waitForSearchResponse(
-    search: string,
-    action: () => Promise<void>,
-  ): Promise<void> {
-    const responsePromise = this.page.waitForResponse(
-      (response) =>
-        response.request().method() === "GET" &&
-        response.url().includes("/api/v1/organization/locations") &&
-        (new URL(response.url()).searchParams.get("search") ?? "") === search,
-    );
-
-    await action();
-    await responsePromise;
-  }
 }

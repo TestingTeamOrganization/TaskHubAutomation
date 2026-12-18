@@ -14,11 +14,12 @@ export class LegalEntity {
       name: "Search legal entities",
     });
 
-    if ((await search.inputValue()) !== "") {
-      await this.waitForSearchResponse("", () => search.fill(""));
+    if ((await search.inputValue()) === code) {
+      return;
     }
 
-    await this.waitForSearchResponse(code, () => search.fill(code));
+    await search.fill("");
+    await search.fill(code);
   }
 
   @step
@@ -166,18 +167,4 @@ export class LegalEntity {
     ).toBeVisible();
   }
 
-  private async waitForSearchResponse(
-    search: string,
-    action: () => Promise<void>,
-  ): Promise<void> {
-    const responsePromise = this.page.waitForResponse(
-      (response) =>
-        response.request().method() === "GET" &&
-        response.url().includes("/api/v1/organization/legal-entities") &&
-        (new URL(response.url()).searchParams.get("search") ?? "") === search,
-    );
-
-    await action();
-    await responsePromise;
-  }
 }
