@@ -549,7 +549,7 @@ export class Tasks extends EditTask {
   }
 
   @step
-  async addChecklist(checklistItems: string[]): Promise<void> {
+  async moreOptionaddChecklist(checklistItems: string[]): Promise<void> {
     for (const item of checklistItems) {
       // Fill checklist name
       await this.page.getByPlaceholder("Add a checklist item...").fill(item);
@@ -559,6 +559,20 @@ export class Tasks extends EditTask {
       console.log(`Checklist added: ${item}`);
     }
   }
+
+  @step
+  async addChecklist(checklistItems: string[]): Promise<void> {
+    for (const item of checklistItems) {
+      // Fill checklist name
+      await this.page.getByPlaceholder("Add an item and press Enter").fill(item);
+      // Click Add button
+      await this.page.getByRole("button", { name: "Add", exact: true }).click();
+
+      console.log(`Checklist added: ${item}`);
+    }
+  }
+
+
 
 
   private checklistRow(item: string): Locator {
@@ -583,6 +597,43 @@ export class Tasks extends EditTask {
     const toast = this.page.getByRole("status").filter({ hasText: message }).first();
     await expect(toast).toBeVisible();
     console.log(`Toast verified: ${message}`);
+  }
+
+  private remindersCard(): Locator {
+    return this.page.locator("div.rounded-card").filter({
+      has: this.page.getByRole("heading", { name: "Reminders", exact: true }),
+    });
+  }
+
+  @step
+  async addReminder(option: string): Promise<void> {
+    const card = this.remindersCard();
+    await expect(card).toBeVisible();
+
+    await card.getByRole("combobox").click();
+    await this.page.getByRole("option", { name: option, exact: true }).click();
+    await card.getByRole("button", { name: "+ Add Reminder", exact: true }).click();
+  }
+
+  @step
+  async assertCustomReminderRequiresDate(message: string): Promise<void> {
+    const card = this.remindersCard();
+    await card.getByRole("combobox").click();
+    await this.page.getByRole("option", { name: "Custom date & time", exact: true }).click();
+    await card.getByRole("button", { name: "+ Add Reminder", exact: true }).click();
+
+    await expect(this.page.getByRole("alert")).toHaveText(message);
+    await expect(card.getByText("No reminders set for you on this task.", { exact: true }))
+      .toBeVisible();
+  }
+
+  @step
+  async assertReminderDisplayed(reminder: string): Promise<void> {
+    const card = this.remindersCard();
+    const reminderLabel = card.locator("p").filter({ hasText: reminder });
+    await expect(reminderLabel).toHaveText(reminder);
+    await expect(reminderLabel.locator("..").locator("p").first())
+      .toHaveText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   }
 
   @step
@@ -844,6 +895,67 @@ export class Tasks extends EditTask {
   }
 
   @step
+  async verifyLegalEntityInCreateTaskDropdown(
+    legalEntityName: string,
+  ): Promise<void> {
+    await this.page
+      .getByRole("button", { name: "Create Task", exact: true })
+      .last()
+      .click();
+
+    const dialog = this.page.getByRole("dialog", { name: "Create Task" });
+    await expect(dialog).toBeVisible();
+
+    await dialog
+      .getByRole("combobox", { name: "Legal Entity", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("option", {
+        name: legalEntityName,
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  @step
+  async verifyDepartmentInCreateTaskDropdown(
+    legalEntityName: string,
+    departmentName: string,
+  ): Promise<void> {
+    await this.page
+      .getByRole("button", { name: "Create Task", exact: true })
+      .last()
+      .click();
+
+    const dialog = this.page.getByRole("dialog", { name: "Create Task" });
+    await expect(dialog).toBeVisible();
+
+    await dialog
+      .getByRole("combobox", { name: "Legal Entity", exact: true })
+      .click();
+    await this.page
+      .getByRole("option", { name: legalEntityName, exact: true })
+      .click();
+
+    await dialog
+      .getByRole("combobox", { name: "Department", exact: true })
+      .click();
+    await expect(
+      this.page.getByRole("option", {
+        name: departmentName,
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    await this.page.keyboard.press("Escape");
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  @step
   async subTask() {
     await this.page.getByRole("button", { name: "Add Sub-task", exact: true }).click();
 
@@ -960,7 +1072,31 @@ export class Tasks extends EditTask {
     }
   }
 
-    /** Followers card: click Unfollow, then the button becomes Follow and the list is empty */
+  @step
+  async assertAssigneeRole(assignee: string, role: string): Promise<void> {
+    const card = this.page.locator("div.rounded-card").filter({
+      has: this.page.getByRole("heading", { name: /^Assignees/ }),
+    });
+    const row = card.getByRole("listitem").filter({
+      has: this.page.getByText(assignee, { exact: true }),
+    });
+
+    await expect(row).toHaveCount(1);
+    await expect(row.getByText(role, { exact: true })).toBeVisible();
+  }
+
+  @step
+  async assertAssignmentHistory(activity: string, reason: string): Promise<void> {
+    const card = this.page.locator("div.rounded-card").filter({
+      has: this.page.getByRole("heading", { name: /^Assignment History/ }),
+    });
+    const entry = card.getByRole("listitem").filter({ hasText: activity });
+
+    await expect(entry).toHaveCount(1);
+    await expect(entry).toContainText(reason);
+  }
+
+  /** Followers card: click Unfollow, then the button becomes Follow and the list is empty */
   @step
   async unfollowTask(): Promise<void> {
     const card = this.page
@@ -1001,7 +1137,7 @@ export class Tasks extends EditTask {
   /**
    * Clicks the More button and selects the specified action.
    *
-   * @param value - The action to perform: Edit, Reassign, Unfollow, or Delete.
+   * @param value - The action to perform from the task menu.
    */
   @step
   async moreActionButton(value: string): Promise<void> {
@@ -1016,6 +1152,8 @@ export class Tasks extends EditTask {
     } else if (value === "Reassign") {
       const reassignButton = this.page.locator("#task-action-reassign");
       await reassignButton.click();
+    } else if (value === "Delegate") {
+      await this.page.locator("#task-action-delegate").click();
     } else if (value === "Unfollow") {
       const unfollowButton = this.page.getByRole("button", {
         name: "Unfollow",
@@ -1055,6 +1193,29 @@ export class Tasks extends EditTask {
 
     console.log(`${value} button clicked successfully`);
   }
+
+  @step
+  async delegateTask(delegateTo: string, reason: string, successMessage: string): Promise<void> {
+    await this.moreActionButton("Delegate");
+
+    const dialog = this.page.getByRole("dialog", { name: "Delegate Task" });
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("combobox").fill(delegateTo);
+    const delegateOption = this.page.getByRole("option").filter({ hasText: delegateTo });
+    await expect(delegateOption).toHaveCount(1);
+    await delegateOption.click();
+
+    await dialog.getByRole("textbox", { name: "Reason / Comment" }).fill(reason);
+    const submit = dialog.getByRole("button", { name: "Delegate", exact: true });
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    await expect(dialog).toBeHidden();
+
+    await this.assertToast(successMessage);
+    await this.closeToast();
+  }
+
   @step
   async deleteTask() {
     await this.moreActionButton("Delete");
@@ -1522,7 +1683,7 @@ export class Tasks extends EditTask {
     }
 
     // 1. Add checklist items
-    await this.addChecklist(checklistItems);
+    await this.moreOptionaddChecklist(checklistItems);
     await this.attachFileToNewTaskChecklistItem(item, filePath);
 
     // 2. Select followers
@@ -1626,6 +1787,24 @@ export class Tasks extends EditTask {
     } else {
       await expect(checkbox).not.toBeChecked();
     }
+  }
+
+  async searchTaskAndVerifyStatus(taskID: string, expectedStatus: string) {
+    // Search using Task ID
+    await this.page.getByPlaceholder("Search by title or task number...").fill(taskID);
+
+    // Locate the row containing the Task ID
+    const taskRow = this.page
+      .getByRole("row")
+      .filter({ hasText: taskID });
+
+    // Verify the row is visible
+    await expect(taskRow).toBeVisible();
+
+    // Verify the status in that row
+    await expect(
+      taskRow.getByText(expectedStatus, { exact: true })
+    ).toBeVisible();
   }
 
   @step

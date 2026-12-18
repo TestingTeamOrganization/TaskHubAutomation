@@ -1,0 +1,17 @@
+{
+  "location": {
+    "legalEntity": "Ascent E Digit Solution Private Limited",
+    "status": "Active",
+    "locationCode": "LOC_009",
+    "locationName": "Coimbatore",
+    "address": "Anna nagar Main road",
+    "city": "Pollachi",
+    "state": "Tamilnadu",
+    "country": "India",
+    "postalCode": "642001"
+  },
+  "expected": {
+    "deleteMessage": "Coimbatore deleted",
+    "duplicateCodeValidation": "Location code already exists in this tenant"
+  }
+}
